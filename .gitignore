@@ -1,0 +1,20 @@
+# environments (the real venv lives in ~/.venvs/doc2fhir; .venv is a symlink)
+.venv
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+dist/
+build/
+
+# local outputs
+*.findings.json
+*.bundle.json
+*.conversion-report.json
+out/
+
+# never commit real documents or secrets
+*.env
+.env*
+data/private/

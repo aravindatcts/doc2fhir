@@ -1,0 +1,324 @@
+{
+  "$defs": {
+    "ConversionSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "findings_converted": {
+          "title": "Findings Converted",
+          "type": "integer"
+        },
+        "findings_skipped": {
+          "title": "Findings Skipped",
+          "type": "integer"
+        },
+        "findings_total": {
+          "title": "Findings Total",
+          "type": "integer"
+        },
+        "resources_held_back": {
+          "title": "Resources Held Back",
+          "type": "integer"
+        },
+        "resources_loaded": {
+          "title": "Resources Loaded",
+          "type": "integer"
+        },
+        "resources_total": {
+          "title": "Resources Total",
+          "type": "integer"
+        },
+        "validation_errors": {
+          "title": "Validation Errors",
+          "type": "integer"
+        },
+        "validation_warnings": {
+          "title": "Validation Warnings",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "findings_total",
+        "findings_converted",
+        "findings_skipped",
+        "resources_total",
+        "resources_held_back",
+        "resources_loaded",
+        "validation_errors",
+        "validation_warnings"
+      ],
+      "title": "ConversionSummary",
+      "type": "object"
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "Stable machine-readable code, e.g. 'missing_effective_time'",
+          "title": "Code",
+          "type": "string"
+        },
+        "finding_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finding Id"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "stage": {
+          "$ref": "#/$defs/Stage"
+        }
+      },
+      "required": [
+        "severity",
+        "stage",
+        "code",
+        "message"
+      ],
+      "title": "Issue",
+      "type": "object"
+    },
+    "ResourceOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "finding_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finding Id"
+        },
+        "local_id": {
+          "description": "fullUrl inside the generated bundle (urn:uuid:...)",
+          "title": "Local Id",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "resource_type": {
+          "title": "Resource Type",
+          "type": "string"
+        },
+        "server_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "e.g. Observation/123/_history/1",
+          "title": "Server Location"
+        },
+        "status": {
+          "$ref": "#/$defs/ResourceOutcomeStatus"
+        },
+        "validation": {
+          "items": {
+            "$ref": "#/$defs/ValidationMessage"
+          },
+          "title": "Validation",
+          "type": "array"
+        }
+      },
+      "required": [
+        "resource_type",
+        "local_id",
+        "status"
+      ],
+      "title": "ResourceOutcome",
+      "type": "object"
+    },
+    "ResourceOutcomeStatus": {
+      "enum": [
+        "created",
+        "updated",
+        "converted",
+        "held_back",
+        "skipped",
+        "failed"
+      ],
+      "title": "ResourceOutcomeStatus",
+      "type": "string"
+    },
+    "Severity": {
+      "enum": [
+        "error",
+        "warning",
+        "info"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "Stage": {
+      "enum": [
+        "ingest",
+        "ocr",
+        "extract",
+        "grounding",
+        "reconcile",
+        "mapping",
+        "validation",
+        "load"
+      ],
+      "title": "Stage",
+      "type": "string"
+    },
+    "Tool": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "Tool",
+      "type": "object"
+    },
+    "ValidationMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "diagnostics": {
+          "title": "Diagnostics",
+          "type": "string"
+        },
+        "location": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Location",
+          "type": "array"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "severity",
+        "code",
+        "diagnostics"
+      ],
+      "title": "ValidationMessage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "converted_at": {
+      "title": "Converted At",
+      "type": "string"
+    },
+    "converter": {
+      "$ref": "#/$defs/Tool"
+    },
+    "document_id": {
+      "title": "Document Id",
+      "type": "string"
+    },
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "title": "Issues",
+      "type": "array"
+    },
+    "loaded": {
+      "title": "Loaded",
+      "type": "boolean"
+    },
+    "outcomes": {
+      "items": {
+        "$ref": "#/$defs/ResourceOutcome"
+      },
+      "title": "Outcomes",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "server": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Server"
+    },
+    "summary": {
+      "$ref": "#/$defs/ConversionSummary"
+    },
+    "validated": {
+      "title": "Validated",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "converter",
+    "converted_at",
+    "document_id",
+    "validated",
+    "loaded",
+    "summary"
+  ],
+  "title": "ConversionReport",
+  "type": "object"
+}

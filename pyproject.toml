@@ -1,0 +1,69 @@
+[project]
+name = "doc2fhir-workspace"
+version = "0.1.0"
+description = "Workspace root for doc2fhir: grounded clinical document extraction and FHIR conversion"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+    "doc2fhir-contracts",
+    "doc2fhir-extract",
+    "doc2fhir-fhir",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "reportlab>=4.2",
+    "import-linter>=2.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+doc2fhir-contracts = { workspace = true }
+doc2fhir-extract = { workspace = true }
+doc2fhir-fhir = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not live'"
+markers = [
+    "live: needs a running FHIR server (default http://localhost:8080/fhir); run with -m live",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "packages/contracts/src:packages/extract/src:packages/fhir/src"
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["pypdfium2.*", "rapidfuzz.*", "reportlab.*"]
+ignore_missing_imports = true
+
+[tool.importlinter]
+root_packages = ["doc2fhir_contracts", "doc2fhir_extract", "doc2fhir_fhir"]
+
+[[tool.importlinter.contracts]]
+name = "extract and fhir are independent; both depend only on contracts"
+type = "independence"
+modules = ["doc2fhir_extract", "doc2fhir_fhir"]
+
+[[tool.importlinter.contracts]]
+name = "contracts depends on nothing in the workspace"
+type = "forbidden"
+source_modules = ["doc2fhir_contracts"]
+forbidden_modules = ["doc2fhir_extract", "doc2fhir_fhir"]

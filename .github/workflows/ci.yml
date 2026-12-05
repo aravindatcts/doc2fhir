@@ -1,0 +1,23 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.13
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy packages tests
+      - run: uv run lint-imports
+      - name: contract schemas are up to date
+        run: |
+          uv run python -m doc2fhir_contracts.schema contracts
+          git diff --exit-code contracts/
+      - run: uv run pytest -q
