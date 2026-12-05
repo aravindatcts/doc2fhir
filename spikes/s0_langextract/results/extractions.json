@@ -1,0 +1,1475 @@
+[
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "vital",
+    "text": "Heart rate of 122",
+    "attributes": {
+      "name": "heart rate",
+      "value": "122",
+      "unit": "/min"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      292,
+      309
+    ],
+    "our_status": "exact",
+    "our_span": [
+      292,
+      309
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      292,
+      309
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "vital",
+    "text": "blood pressure 82/48 mmHg",
+    "attributes": {
+      "name": "blood pressure",
+      "value": "82/48",
+      "unit": "mmHg"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      311,
+      336
+    ],
+    "our_status": "exact",
+    "our_span": [
+      311,
+      336
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      311,
+      336
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "vital",
+    "text": "temperature 39.1 C",
+    "attributes": {
+      "name": "temperature",
+      "value": "39.1",
+      "unit": "C"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      338,
+      356
+    ],
+    "our_status": "exact",
+    "our_span": [
+      338,
+      356
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      338,
+      356
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "vital",
+    "text": "respiratory rate 28",
+    "attributes": {
+      "name": "respiratory rate",
+      "value": "28",
+      "unit": "/min"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      359,
+      378
+    ],
+    "our_status": "exact",
+    "our_span": [
+      359,
+      378
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      359,
+      378
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "vital",
+    "text": "oxygen saturation 88% on room air",
+    "attributes": {
+      "name": "oxygen saturation",
+      "value": "88",
+      "unit": "%"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      380,
+      413
+    ],
+    "our_status": "exact",
+    "our_span": [
+      380,
+      413
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      380,
+      413
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "lab",
+    "text": "lactate 4.6 mmol/L",
+    "attributes": {
+      "name": "lactate",
+      "value": "4.6",
+      "unit": "mmol/L"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      445,
+      463
+    ],
+    "our_status": "exact",
+    "our_span": [
+      445,
+      463
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      445,
+      463
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "lab",
+    "text": "WBC 21.3 K/uL",
+    "attributes": {
+      "name": "WBC",
+      "value": "21.3",
+      "unit": "K/uL"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      465,
+      478
+    ],
+    "our_status": "exact",
+    "our_span": [
+      465,
+      478
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      465,
+      478
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "lab",
+    "text": "Creatinine 2.4 mg/dL",
+    "attributes": {
+      "name": "Creatinine",
+      "value": "2.4",
+      "unit": "mg/dL"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      480,
+      500
+    ],
+    "our_status": "exact",
+    "our_span": [
+      480,
+      500
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      480,
+      500
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "productive cough",
+    "attributes": {
+      "polarity": "affirmed",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_fuzzy",
+    "lx_span": [
+      165,
+      181
+    ],
+    "our_status": "exact",
+    "our_span": [
+      165,
+      181
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      165,
+      181
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "fever",
+    "attributes": {
+      "polarity": "affirmed",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_fuzzy",
+    "lx_span": [
+      186,
+      191
+    ],
+    "our_status": "exact",
+    "our_span": [
+      186,
+      191
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      186,
+      191
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "confused",
+    "attributes": {
+      "polarity": "affirmed",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_fuzzy",
+    "lx_span": [
+      209,
+      217
+    ],
+    "our_status": "exact",
+    "our_span": [
+      209,
+      217
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      209,
+      217
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "hypotensive",
+    "attributes": {
+      "polarity": "affirmed",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_fuzzy",
+    "lx_span": [
+      222,
+      233
+    ],
+    "our_status": "exact",
+    "our_span": [
+      222,
+      233
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      222,
+      233
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "chest pain",
+    "attributes": {
+      "polarity": "negated",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_lesser",
+    "lx_span": [
+      503,
+      508
+    ],
+    "our_status": "exact",
+    "our_span": [
+      242,
+      252
+    ],
+    "spans_agree": false,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      242,
+      252
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "right lower lobe consolidation",
+    "attributes": {
+      "polarity": "affirmed",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      521,
+      551
+    ],
+    "our_status": "exact",
+    "our_span": [
+      521,
+      551
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      521,
+      551
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "colon cancer",
+    "attributes": {
+      "polarity": "affirmed",
+      "experiencer": "family",
+      "certainty": "certain"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      595,
+      607
+    ],
+    "our_status": "exact",
+    "our_span": [
+      595,
+      607
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      595,
+      607
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "cls": "medication",
+    "text": "lactated Ringer's bolus 30 mL/kg",
+    "attributes": {
+      "dose": "30 mL/kg",
+      "route": "bolus",
+      "status": "given"
+    },
+    "lx_status": "match_lesser",
+    "lx_span": [
+      72,
+      95
+    ],
+    "our_status": "not_found",
+    "our_span": null,
+    "spans_agree": null,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "rejected_ungrounded",
+    "span": null
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "cls": "medication",
+    "text": "Ceftriaxone 2 g IV",
+    "attributes": {
+      "dose": "2 g",
+      "route": "IV",
+      "status": "given"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      97,
+      115
+    ],
+    "our_status": "exact",
+    "our_span": [
+      97,
+      115
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      97,
+      115
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "cls": "medication",
+    "text": "azithromycin 500 mg IV",
+    "attributes": {
+      "dose": "500 mg",
+      "route": "IV",
+      "status": "given"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      121,
+      143
+    ],
+    "our_status": "exact",
+    "our_span": [
+      121,
+      143
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      121,
+      143
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "cls": "vital",
+    "text": "MAP 58",
+    "attributes": {
+      "name": "MAP",
+      "value": "58",
+      "unit": "mmHg"
+    },
+    "lx_status": "match_lesser",
+    "lx_span": [
+      160,
+      163
+    ],
+    "our_status": "not_found",
+    "our_span": null,
+    "spans_agree": null,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "rejected_ungrounded",
+    "span": null
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "cls": "medication",
+    "text": "norepinephrine 0.08 mcg/kg/min via right internal jugular central line",
+    "attributes": {
+      "dose": "0.08 mcg/kg/min",
+      "route": "right internal jugular central line",
+      "status": "started"
+    },
+    "lx_status": "match_lesser",
+    "lx_span": [
+      194,
+      208
+    ],
+    "our_status": "not_found",
+    "our_span": null,
+    "spans_agree": null,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "rejected_ungrounded",
+    "span": null
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "cls": "procedure",
+    "text": "Central line placement",
+    "attributes": {
+      "guidance": "under ultrasound guidance",
+      "complication": "without complication"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      278,
+      300
+    ],
+    "our_status": "exact",
+    "our_span": [
+      278,
+      300
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      278,
+      300
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "cls": "diagnosis",
+    "text": "Septic shock",
+    "attributes": {
+      "polarity": "affirmed",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      372,
+      384
+    ],
+    "our_status": "exact",
+    "our_span": [
+      372,
+      384
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      372,
+      384
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "cls": "diagnosis",
+    "text": "community acquired pneumonia",
+    "attributes": {
+      "polarity": "affirmed",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      398,
+      426
+    ],
+    "our_status": "exact",
+    "our_span": [
+      398,
+      426
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      398,
+      426
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "cls": "diagnosis",
+    "text": "meningitis",
+    "attributes": {
+      "polarity": "negated",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      444,
+      454
+    ],
+    "our_status": "exact",
+    "our_span": [
+      444,
+      454
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      444,
+      454
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "cls": "diagnosis",
+    "text": "acute kidney injury",
+    "attributes": {
+      "polarity": "suspected",
+      "experiencer": "patient",
+      "certainty": "suspected"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      465,
+      484
+    ],
+    "our_status": "exact",
+    "our_span": [
+      465,
+      484
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      465,
+      484
+    ]
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "cls": "procedure",
+    "text": "Blood cultures x2 drawn",
+    "attributes": {},
+    "lx_status": "match_exact",
+    "lx_span": [
+      525,
+      548
+    ],
+    "our_status": "exact",
+    "our_span": [
+      525,
+      548
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      525,
+      548
+    ]
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "cls": "lab",
+    "text": "Lactate 3.1 mmol/L",
+    "attributes": {
+      "name": "Lactate",
+      "value": "3.1",
+      "unit": "mmol/L"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      124,
+      142
+    ],
+    "our_status": "exact",
+    "our_span": [
+      124,
+      142
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      124,
+      142
+    ]
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "cls": "lab",
+    "text": "Creatinine 2.1 mg/dL",
+    "attributes": {
+      "name": "Creatinine",
+      "value": "2.1",
+      "unit": "mg/dL"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      154,
+      174
+    ],
+    "our_status": "exact",
+    "our_span": [
+      154,
+      174
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      154,
+      174
+    ]
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "cls": "lab",
+    "text": "Total Bilirubin 2.3 mg/dL",
+    "attributes": {
+      "name": "Total Bilirubin",
+      "value": "2.3",
+      "unit": "mg/dL"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      186,
+      211
+    ],
+    "our_status": "exact",
+    "our_span": [
+      186,
+      211
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      186,
+      211
+    ]
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "cls": "lab",
+    "text": "Platelets 96 K/uL",
+    "attributes": {
+      "name": "Platelets",
+      "value": "96",
+      "unit": "K/uL"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      223,
+      240
+    ],
+    "our_status": "exact",
+    "our_span": [
+      223,
+      240
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      223,
+      240
+    ]
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "cls": "lab",
+    "text": "Sodium 133 mmol/L",
+    "attributes": {
+      "name": "Sodium",
+      "value": "133",
+      "unit": "mmol/L"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      252,
+      269
+    ],
+    "our_status": "exact",
+    "our_span": [
+      252,
+      269
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      252,
+      269
+    ]
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "cls": "lab",
+    "text": "Potassium 4.1 mmol/L",
+    "attributes": {
+      "name": "Potassium",
+      "value": "4.1",
+      "unit": "mmol/L"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      281,
+      301
+    ],
+    "our_status": "exact",
+    "our_span": [
+      281,
+      301
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      281,
+      301
+    ]
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "cls": "lab",
+    "text": "Hemoglobin 10.2 g/dL",
+    "attributes": {
+      "name": "Hemoglobin",
+      "value": "10.2",
+      "unit": "g/dL"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      311,
+      331
+    ],
+    "our_status": "exact",
+    "our_span": [
+      311,
+      331
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      311,
+      331
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "medication",
+    "text": "norepinephrine 0.04 mcg/kg/min",
+    "attributes": {
+      "dose": "0.04 mcg/kg/min",
+      "route": "not specified",
+      "status": "continued"
+    },
+    "lx_status": "match_lesser",
+    "lx_span": [
+      117,
+      131
+    ],
+    "our_status": "not_found",
+    "our_span": null,
+    "spans_agree": null,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "rejected_ungrounded",
+    "span": null
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "vital",
+    "text": "MAP 66",
+    "attributes": {
+      "name": "mean arterial pressure",
+      "value": "66",
+      "unit": "mmHg"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      154,
+      160
+    ],
+    "our_status": "exact",
+    "our_span": [
+      154,
+      160
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": false,
+    "decision": "needs_review",
+    "span": [
+      154,
+      160
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "lab",
+    "text": "Lactate 2.1 mmol/L",
+    "attributes": {
+      "name": "lactate",
+      "value": "2.1",
+      "unit": "mmol/L"
+    },
+    "lx_status": "match_lesser",
+    "lx_span": [
+      163,
+      170
+    ],
+    "our_status": "not_found",
+    "our_span": null,
+    "spans_agree": null,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "rejected_ungrounded",
+    "span": null
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "lab",
+    "text": "Creatinine 1.9 mg/dL",
+    "attributes": {
+      "name": "creatinine",
+      "value": "1.9",
+      "unit": "mg/dL"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      204,
+      224
+    ],
+    "our_status": "exact",
+    "our_span": [
+      204,
+      224
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      204,
+      224
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "lab",
+    "text": "Platelets 88 K/uL",
+    "attributes": {
+      "name": "platelets",
+      "value": "88",
+      "unit": "K/uL"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      263,
+      280
+    ],
+    "our_status": "exact",
+    "our_span": [
+      263,
+      280
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      263,
+      280
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "vital",
+    "text": "GCS 13",
+    "attributes": {
+      "name": "GCS",
+      "value": "13",
+      "unit": ""
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      282,
+      288
+    ],
+    "our_status": "exact",
+    "our_span": [
+      282,
+      288
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      282,
+      288
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "vital",
+    "text": "Urine output 0.3 mL/kg/hr",
+    "attributes": {
+      "name": "urine output",
+      "value": "0.3",
+      "unit": "mL/kg/hr"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      312,
+      337
+    ],
+    "our_status": "exact",
+    "our_span": [
+      312,
+      337
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      312,
+      337
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "Septic shock",
+    "attributes": {
+      "polarity": "affirmed",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      387,
+      399
+    ],
+    "our_status": "exact",
+    "our_span": [
+      387,
+      399
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      387,
+      399
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "pneumonia",
+    "attributes": {
+      "polarity": "affirmed",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      407,
+      416
+    ],
+    "our_status": "exact",
+    "our_span": [
+      407,
+      416
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      407,
+      416
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "medication",
+    "text": "vancomycin 1.25 g IV q12h",
+    "attributes": {
+      "dose": "1.25 g",
+      "route": "IV",
+      "status": "continued"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      438,
+      463
+    ],
+    "our_status": "exact",
+    "our_span": [
+      438,
+      463
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      438,
+      463
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "medication",
+    "text": "ceftriaxone 2 g IV daily",
+    "attributes": {
+      "dose": "2 g",
+      "route": "IV",
+      "status": "continued"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      470,
+      494
+    ],
+    "our_status": "exact",
+    "our_span": [
+      470,
+      494
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      470,
+      494
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "Acute kidney injury",
+    "attributes": {
+      "polarity": "affirmed",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      500,
+      519
+    ],
+    "our_status": "exact",
+    "our_span": [
+      500,
+      519
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      500,
+      519
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "prerenal",
+    "attributes": {
+      "polarity": "affirmed",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      528,
+      536
+    ],
+    "our_status": "exact",
+    "our_span": [
+      528,
+      536
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      528,
+      536
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "medication",
+    "text": "lisinopril",
+    "attributes": {
+      "dose": "not specified",
+      "route": "not specified",
+      "status": "held"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      555,
+      565
+    ],
+    "our_status": "exact",
+    "our_span": [
+      555,
+      565
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      555,
+      565
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "acute respiratory failure",
+    "attributes": {
+      "polarity": "negated",
+      "experiencer": "patient",
+      "certainty": "suspected"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      580,
+      605
+    ],
+    "our_status": "exact",
+    "our_span": [
+      580,
+      605
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      580,
+      605
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "vital",
+    "text": "SpO2 93%",
+    "attributes": {
+      "name": "SpO2",
+      "value": "93",
+      "unit": "%"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      629,
+      637
+    ],
+    "our_status": "exact",
+    "our_span": [
+      629,
+      637
+    ],
+    "spans_agree": true,
+    "value_in_span": true,
+    "unit_in_span": true,
+    "decision": "accepted",
+    "span": [
+      629,
+      637
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "disseminated intravascular coagulation",
+    "attributes": {
+      "polarity": "negated",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      655,
+      693
+    ],
+    "our_status": "exact",
+    "our_span": [
+      655,
+      693
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      655,
+      693
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "type 2 diabetes",
+    "attributes": {
+      "polarity": "affirmed",
+      "experiencer": "patient",
+      "certainty": "certain"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      707,
+      722
+    ],
+    "our_status": "exact",
+    "our_span": [
+      707,
+      722
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      707,
+      722
+    ]
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "cls": "diagnosis",
+    "text": "heart failure",
+    "attributes": {
+      "polarity": "affirmed",
+      "experiencer": "family",
+      "certainty": "certain"
+    },
+    "lx_status": "match_exact",
+    "lx_span": [
+      736,
+      749
+    ],
+    "our_status": "exact",
+    "our_span": [
+      736,
+      749
+    ],
+    "spans_agree": true,
+    "value_in_span": null,
+    "unit_in_span": null,
+    "decision": "accepted",
+    "span": [
+      736,
+      749
+    ]
+  }
+]

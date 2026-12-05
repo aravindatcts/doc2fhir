@@ -10,6 +10,9 @@ dependencies = [
     "rapidfuzz>=3.9,<4",
 ]
 
+[project.optional-dependencies]
+langextract = ["langextract>=1.0"]
+
 [project.scripts]
 doc2fhir-extract = "doc2fhir_extract.cli:main"
 

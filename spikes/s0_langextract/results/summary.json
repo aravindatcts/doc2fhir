@@ -1,0 +1,57 @@
+{
+  "model": "medgemma2:e4b",
+  "langextract_version": "1.7.2",
+  "pages": 4,
+  "total_seconds": 176.7,
+  "seconds_per_page": 44.1,
+  "model_calls": 4,
+  "seconds_per_call_mean": 44.1,
+  "format_compliance": "4/4",
+  "extractions": 52,
+  "lx_alignment": {
+    "match_exact": 42,
+    "match_fuzzy": 4,
+    "match_lesser": 6
+  },
+  "our_grounding": {
+    "exact": 47,
+    "not_found": 5
+  },
+  "spans_agree_when_both_found": {
+    "True": 46,
+    "False": 1,
+    "None": 5
+  },
+  "decisions": {
+    "accepted": 46,
+    "rejected_ungrounded": 5,
+    "needs_review": 1
+  },
+  "answer_key_recall": "32/37",
+  "recall_by_class": {
+    "diagnosis": "8/8",
+    "lab": "12/13",
+    "medication": "4/6",
+    "procedure": "1/1",
+    "vital": "7/9"
+  },
+  "diagnosis_context_correct": "8/8",
+  "rules_vs_llm": {
+    "confirmed_both": 26,
+    "llm_only_grounded": 14,
+    "rules_only": 2
+  },
+  "fakes_total": 28,
+  "fakes_auto_accepted": 0,
+  "fakes_decisions": {
+    "rejected_ungrounded": 25,
+    "rejected_value_not_in_span": 3
+  },
+  "fakes_lx_alignment": {
+    "none": 24,
+    "match_lesser": 2,
+    "match_fuzzy": 2
+  },
+  "pass_format": true,
+  "pass_hallucination": true
+}

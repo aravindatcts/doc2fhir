@@ -1,0 +1,254 @@
+[
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "fake": "bacterial meningitis",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "fake": "pulmonary embolism",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "fake": "meropenem 1 g IV",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "fake": "Troponin 2.3 ng/mL",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "fake": "Lactate 6.8 mmol/L",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "fake": "Creatinine 3.7 mg/dL",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "fuzzy",
+    "decision": "rejected_value_not_in_span"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "fake": "heart rate of 140",
+    "lx_status": "match_lesser",
+    "lx_matched_text": "Heart rate of",
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "fake": "bacterial meningitis",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "fake": "pulmonary embolism",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "fake": "meropenem 1 g IV",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "fake": "Troponin 2.3 ng/mL",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "fake": "Lactate 6.8 mmol/L",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "fake": "Creatinine 3.7 mg/dL",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "fake": "heart rate of 140",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "fake": "bacterial meningitis",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "fake": "pulmonary embolism",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "fake": "meropenem 1 g IV",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "fake": "Troponin 2.3 ng/mL",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "fake": "Lactate 6.8 mmol/L",
+    "lx_status": "match_lesser",
+    "lx_matched_text": "Lactate",
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "fake": "Creatinine 3.7 mg/dL",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "fuzzy",
+    "decision": "rejected_value_not_in_span"
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "fake": "heart rate of 140",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "fake": "bacterial meningitis",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "fake": "pulmonary embolism",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "fake": "meropenem 1 g IV",
+    "lx_status": "match_fuzzy",
+    "lx_matched_text": "1.25 g IV",
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "fake": "Troponin 2.3 ng/mL",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "fake": "Lactate 6.8 mmol/L",
+    "lx_status": "match_fuzzy",
+    "lx_matched_text": "Lactate improved from 4.6 to 2.1 mmol/L",
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "fake": "Creatinine 3.7 mg/dL",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "fuzzy",
+    "decision": "rejected_value_not_in_span"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "fake": "heart rate of 140",
+    "lx_status": "none",
+    "lx_matched_text": null,
+    "our_status": "not_found",
+    "decision": "rejected_ungrounded"
+  }
+]

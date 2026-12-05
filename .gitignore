@@ -18,3 +18,4 @@ out/
 *.env
 .env*
 data/private/
+spikes/s0_langextract/out/

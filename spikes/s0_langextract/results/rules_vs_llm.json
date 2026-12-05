@@ -1,0 +1,254 @@
+[
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "blood pressure 82/48 mmHg",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "blood pressure 82/48 mmHg",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "temperature 39.1 C",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "respiratory rate 28",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "oxygen saturation 88%",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "lactate 4.6 mmol/L",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "WBC 21.3 K/uL",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "Creatinine 2.4 mg/dL",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "Heart rate of 122",
+    "status": "llm_only_grounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "productive cough",
+    "status": "llm_only_grounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "fever",
+    "status": "llm_only_grounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "confused",
+    "status": "llm_only_grounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "hypotensive",
+    "status": "llm_only_grounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "chest pain",
+    "status": "llm_only_grounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "right lower lobe consolidation",
+    "status": "llm_only_grounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 1,
+    "quote": "colon cancer",
+    "status": "llm_only_grounded"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "quote": "Septic shock",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "quote": "pneumonia",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "quote": "acute kidney injury",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_ed_note",
+    "page": 2,
+    "quote": "meningitis",
+    "status": "llm_only_grounded"
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "quote": "Lactate 3.1 mmol/L",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "quote": "Creatinine 2.1 mg/dL",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "quote": "Total Bilirubin 2.3 mg/dL",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "quote": "Platelets 96 K/uL",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "quote": "Sodium 133 mmol/L",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "quote": "Potassium 4.1 mmol/L",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_lab_report",
+    "page": 1,
+    "quote": "Hemoglobin 10.2 g/dL",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "MAP 66",
+    "status": "rules_only"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "Creatinine 1.9 mg/dL",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "Platelets 88 K/uL",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "GCS 13",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "Septic shock",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "pneumonia",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "sepsis",
+    "status": "rules_only"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "Acute kidney injury",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "SpO2 93%",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "acute respiratory failure",
+    "status": "confirmed_both"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "Urine output 0.3 mL/kg/hr",
+    "status": "llm_only_grounded"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "prerenal",
+    "status": "llm_only_grounded"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "disseminated intravascular coagulation",
+    "status": "llm_only_grounded"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "type 2 diabetes",
+    "status": "llm_only_grounded"
+  },
+  {
+    "doc": "s0_progress_note",
+    "page": 1,
+    "quote": "heart failure",
+    "status": "llm_only_grounded"
+  }
+]
