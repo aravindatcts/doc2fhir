@@ -1,4 +1,4 @@
-"""Minimal FHIR R4 server client: $validate, transaction, single PUT."""
+"""Minimal FHIR R4 server client: $validate, transaction, single PUT, and read-only read/search."""
 
 from __future__ import annotations
 
@@ -19,9 +19,11 @@ class ServerResponse:
 
 
 class FhirClient:
-    def __init__(self, base_url: str, *, timeout_s: float = 120.0) -> None:
+    def __init__(
+        self, base_url: str, *, timeout_s: float = 120.0, transport: httpx.BaseTransport | None = None
+    ) -> None:
         self.base_url = base_url.rstrip("/")
-        self._http = httpx.Client(timeout=timeout_s, headers={"Accept": FHIR_JSON})
+        self._http = httpx.Client(timeout=timeout_s, headers={"Accept": FHIR_JSON}, transport=transport)
 
     def close(self) -> None:
         self._http.close()
@@ -63,6 +65,59 @@ class FhirClient:
 
     def put(self, resource: dict[str, Any]) -> ServerResponse:
         return self._send("PUT", f"{resource['resourceType']}/{resource['id']}", resource)
+
+    def read(self, resource_type: str, resource_id: str) -> dict[str, Any] | None:
+        """GET one resource; None when the server says 404 or 410. Other errors raise FhirServerError."""
+        r = self._send("GET", f"{resource_type}/{resource_id}")
+        if r.status_code in (404, 410):
+            return None
+        if r.status_code >= 300 or r.body is None:
+            raise FhirServerError(f"GET {resource_type}/{resource_id}: HTTP {r.status_code}: {r.text[:300]}")
+        return r.body
+
+    def search(
+        self, resource_type: str, params: dict[str, str], *, max_resources: int = 1000
+    ) -> tuple[list[dict[str, Any]], bool]:
+        """Read-only search following `next` links on this server only.
+
+        Returns (resources, truncated): truncated is True when more results existed beyond `max_resources`."""
+        out: list[dict[str, Any]] = []
+        resp = self._http.get(f"{self.base_url}/{resource_type}", params=params)
+        while True:
+            body = _search_body(resp, resource_type)
+            for entry in body.get("entry", []):
+                res = entry.get("resource")
+                mode = entry.get("search", {}).get("mode", "match")
+                if isinstance(res, dict) and mode == "match":
+                    if len(out) >= max_resources:
+                        return out, True
+                    out.append(res)
+            nxt = next(
+                (link.get("url") for link in body.get("link", []) if link.get("relation") == "next"), None
+            )
+            if not nxt:
+                return out, False
+            if len(out) >= max_resources:
+                return out, True
+            if not str(nxt).startswith(self.base_url):
+                raise FhirServerError(f"next link leaves {self.base_url}: {nxt}")
+            resp = self._http.get(str(nxt))
+
+
+class FhirServerError(RuntimeError):
+    """The FHIR server answered a read with an error or a body that is not FHIR JSON."""
+
+
+def _search_body(resp: httpx.Response, resource_type: str) -> dict[str, Any]:
+    if resp.status_code >= 300:
+        raise FhirServerError(f"search {resource_type}: HTTP {resp.status_code}: {resp.text[:300]}")
+    try:
+        body = resp.json()
+    except ValueError as exc:
+        raise FhirServerError(f"search {resource_type}: response is not JSON") from exc
+    if not isinstance(body, dict) or body.get("resourceType") != "Bundle":
+        raise FhirServerError(f"search {resource_type}: response is not a Bundle")
+    return body
 
 
 def operation_outcome_messages(oo: dict[str, Any]) -> list[ValidationMessage]:

@@ -18,6 +18,8 @@ from pathlib import Path
 import pypdfium2 as pdfium
 from doc2fhir_contracts import BBox, Issue, Severity, SourceDocument, Stage
 
+from doc2fhir_extract.pdfium_lock import PDFIUM_LOCK
+
 # Pages with fewer non-whitespace characters than this are treated as having no usable text layer.
 MIN_TEXT_CHARS = 20
 
@@ -174,11 +176,18 @@ def _read_page(page: pdfium.PdfPage, page_number: int, issues: list[Issue]) -> P
 def load_pdf(path: Path) -> LoadedDocument:
     path = Path(path)
     issues: list[Issue] = []
-    doc = pdfium.PdfDocument(str(path))
-    try:
-        pages = [_read_page(doc[i], i + 1, issues) for i in range(len(doc))]
-    finally:
-        doc.close()
+    with PDFIUM_LOCK:
+        doc = pdfium.PdfDocument(str(path))
+        try:
+            pages = []
+            for i in range(len(doc)):
+                pdf_page = doc[i]
+                try:
+                    pages.append(_read_page(pdf_page, i + 1, issues))
+                finally:
+                    pdf_page.close()
+        finally:
+            doc.close()
     source = SourceDocument(
         document_id=sha256_file(path),
         filename=path.name,

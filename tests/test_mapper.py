@@ -2,7 +2,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from doc2fhir_contracts import FindingsDocument, FindingStatus, ResourceOutcomeStatus
+from doc2fhir_contracts import (
+    Finding,
+    FindingKind,
+    FindingsDocument,
+    FindingStatus,
+    Polarity,
+    ResourceOutcomeStatus,
+)
 from doc2fhir_fhir import citations as cz
 from doc2fhir_fhir.mapper import map_findings
 
@@ -17,15 +24,25 @@ def _sub(ext: dict[str, Any], name: str) -> list[Any]:
     ]
 
 
+def _negated_dx(f: Finding) -> bool:
+    return f.kind is FindingKind.DIAGNOSIS and f.polarity is Polarity.NEGATED
+
+
 def test_only_accepted_findings_are_converted(findings_doc: FindingsDocument) -> None:
     m = map_findings(findings_doc)
     converted = {
         e.finding_id for e in m.entries if e.finding_id and e.resource["resourceType"] != "Provenance"
     }
-    accepted = {f.finding_id for f in findings_doc.findings if f.status is FindingStatus.ACCEPTED}
+    accepted = {
+        f.finding_id
+        for f in findings_doc.findings
+        if f.status is FindingStatus.ACCEPTED and not _negated_dx(f)
+    }
     assert converted == accepted
     assert {s.finding_id for s in m.skipped} == {
-        f.finding_id for f in findings_doc.findings if f.status is not FindingStatus.ACCEPTED
+        f.finding_id
+        for f in findings_doc.findings
+        if f.status is not FindingStatus.ACCEPTED or _negated_dx(f)
     }
     assert all(s.status is ResourceOutcomeStatus.SKIPPED and s.reason for s in m.skipped)
 
@@ -74,9 +91,27 @@ def test_document_reference_identifies_the_pdf(findings_doc: FindingsDocument) -
     assert docref["content"][0]["attachment"]["title"] == "sample.pdf"
 
 
-def test_refuted_condition_has_no_clinical_status(findings_doc: FindingsDocument) -> None:
-    conds = [r for r in _resources(findings_doc) if r["resourceType"] == "Condition"]
-    aki = next(c for c in conds if c["code"]["coding"][0]["code"] == "14669001")
+AKI = "14669001"  # sample.pdf: "No evidence of acute kidney injury."
+
+
+def test_negated_diagnosis_is_not_converted_by_default(findings_doc: FindingsDocument) -> None:
+    # A refuted Condition is shown as a diagnosis by viewers and plain Condition searches that ignore
+    # verificationStatus, so by default it is skipped with a reason instead.
+    m = map_findings(findings_doc)
+    conds = [e.resource for e in m.entries if e.resource["resourceType"] == "Condition"]
+    assert not [c for c in conds if c["code"]["coding"][0]["code"] == AKI]
+    assert all(c["verificationStatus"]["coding"][0]["code"] == "confirmed" for c in conds)
+    (aki,) = [f for f in findings_doc.findings if f.code and f.code.code == AKI]
+    (skip,) = [s for s in m.skipped if s.finding_id == aki.finding_id]
+    assert skip.status is ResourceOutcomeStatus.SKIPPED and skip.reason == "negated_mention"
+    assert aki.status is FindingStatus.ACCEPTED  # the extraction itself is right; only conversion skips it
+
+
+def test_refuted_condition_on_request_has_no_clinical_status(findings_doc: FindingsDocument) -> None:
+    conds = [
+        r for r in _resources(findings_doc, emit_refuted_conditions=True) if r["resourceType"] == "Condition"
+    ]
+    aki = next(c for c in conds if c["code"]["coding"][0]["code"] == AKI)
     assert aki["verificationStatus"]["coding"][0]["code"] == "refuted"
     assert "clinicalStatus" not in aki
     shock = next(c for c in conds if c["code"]["coding"][0]["code"] == "76571007")

@@ -3,7 +3,19 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from doc2fhir_contracts import BBox, Channel, Citation, FindingsDocument, GroundingStatus
+from doc2fhir_contracts import (
+    AnswerKeyDocument,
+    AnswerKeyItem,
+    AnswerKeyMetadata,
+    BBox,
+    Channel,
+    Citation,
+    EdgeCaseTag,
+    FindingKind,
+    FindingsDocument,
+    FindingStatus,
+    GroundingStatus,
+)
 from doc2fhir_contracts.schema import render
 from pydantic import ValidationError
 
@@ -41,3 +53,47 @@ def test_citation_rejects_bad_spans_and_boxes() -> None:
         Citation(**{**ok, "document_id": "not-a-hash"})  # type: ignore[arg-type]
     with pytest.raises(ValidationError):
         BBox(x0=0.5, y0=0.1, x1=0.2, y1=0.3)
+
+
+def test_answer_key_round_trip_and_forbids_extra() -> None:
+    doc = AnswerKeyDocument(
+        metadata=AnswerKeyMetadata(
+            document_id="b" * 64,
+            filename="chart.pdf",
+            days=3,
+            seed=42,
+            page_count=20,
+            patient_mrn="SYN-000456",
+            patient_name="Testpatient, Charlie",
+            patient_birth_date="1957-02-11",
+            encounter_id="SYN-ENC-7781",
+        ),
+        items=[
+            AnswerKeyItem(
+                item_id="ak-0001",
+                kind=FindingKind.LAB,
+                label="Potassium",
+                code="2823-3",
+                value=6.4,
+                unit="mmol/L",
+                effective_time="2026-11-09T23:00:00",
+                expected_status=FindingStatus.NEEDS_REVIEW,
+                page=5,
+                quote="Potassium 6.4 mmol/L",
+                edge_case=EdgeCaseTag.HEMOLYZED_SPECIMEN,
+            )
+        ],
+    )
+    again = AnswerKeyDocument.model_validate_json(doc.model_dump_json())
+    assert again == doc
+
+    with pytest.raises(ValidationError):
+        AnswerKeyDocument.model_validate({**doc.model_dump(), "unexpected": True})
+    with pytest.raises(ValidationError):
+        AnswerKeyItem(
+            item_id="ak-bad",
+            kind=FindingKind.LAB,
+            label="Lactate",
+            page=0,
+            quote="Lactate 2.0 mmol/L",
+        )

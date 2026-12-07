@@ -26,10 +26,15 @@ TAG_SOURCE_SYSTEM = f"{CANONICAL_BASE}/CodeSystem/source-system"
 TAG_CHANNEL = f"{CANONICAL_BASE}/CodeSystem/extraction-channel"
 TAG_GROUNDING = f"{CANONICAL_BASE}/CodeSystem/grounding-status"
 TAG_FINDING_STATUS = f"{CANONICAL_BASE}/CodeSystem/finding-status"
+TAG_RECONCILIATION = f"{CANONICAL_BASE}/CodeSystem/reconciliation-status"
+# "stated": the time was written with the value or on its specimen header; "note": it is the time of the
+# note or section the value was quoted in, not necessarily when it was measured.
+TAG_EFFECTIVE_TIME_SOURCE = f"{CANONICAL_BASE}/CodeSystem/effective-time-source"
 
 ID_FINDING = f"{CANONICAL_BASE}/identifier/finding-id"
 ID_MRN = f"{CANONICAL_BASE}/identifier/mrn"
 ID_DOCUMENT = f"{CANONICAL_BASE}/identifier/document-sha256"
+ID_ENCOUNTER = f"{CANONICAL_BASE}/identifier/encounter"  # the encounter number as written
 
 SOURCE_TAG = {"system": TAG_SOURCE_SYSTEM, "code": "doc2fhir", "display": "Created by doc2fhir"}
 
@@ -55,13 +60,26 @@ def citation_extension(c: Citation) -> dict[str, Any]:
     return {"url": EXT_CITATION, "extension": subs}
 
 
-def citation_meta(citations: list[Citation], *, finding_status: str | None = None) -> dict[str, Any]:
+def citation_meta(
+    citations: list[Citation],
+    *,
+    finding_status: str | None = None,
+    reconciliation_status: str | None = None,
+    effective_time_source: str | None = None,
+) -> dict[str, Any]:
+    """meta.source from the first citation; tags for every channel and grounding status that cited it."""
     primary = citations[0]
-    tags: list[dict[str, Any]] = [
-        SOURCE_TAG,
-        {"system": TAG_CHANNEL, "code": primary.channel.value},
-        {"system": TAG_GROUNDING, "code": primary.grounding_status.value},
-    ]
+    tags: list[dict[str, Any]] = [SOURCE_TAG]
+    for system, codes in (
+        (TAG_CHANNEL, [c.channel.value for c in citations]),
+        (TAG_GROUNDING, [c.grounding_status.value for c in citations]),
+    ):
+        for code in dict.fromkeys(codes):  # distinct, in order
+            tags.append({"system": system, "code": code})
     if finding_status:
         tags.append({"system": TAG_FINDING_STATUS, "code": finding_status})
+    if reconciliation_status:
+        tags.append({"system": TAG_RECONCILIATION, "code": reconciliation_status})
+    if effective_time_source:
+        tags.append({"system": TAG_EFFECTIVE_TIME_SOURCE, "code": effective_time_source})
     return {"source": citation_uri(primary), "tag": tags}

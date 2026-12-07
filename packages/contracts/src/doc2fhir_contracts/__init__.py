@@ -1,8 +1,12 @@
 """doc2fhir data contracts."""
 
 from doc2fhir_contracts.models import (
+    ANSWER_KEY_SCHEMA_VERSION,
     CONVERSION_REPORT_SCHEMA_VERSION,
     FINDINGS_SCHEMA_VERSION,
+    AnswerKeyDocument,
+    AnswerKeyItem,
+    AnswerKeyMetadata,
     BBox,
     Certainty,
     Channel,
@@ -10,6 +14,7 @@ from doc2fhir_contracts.models import (
     Coding,
     ConversionReport,
     ConversionSummary,
+    EdgeCaseTag,
     Experiencer,
     Extractor,
     Finding,
@@ -31,8 +36,12 @@ from doc2fhir_contracts.models import (
 )
 
 __all__ = [
+    "ANSWER_KEY_SCHEMA_VERSION",
     "CONVERSION_REPORT_SCHEMA_VERSION",
     "FINDINGS_SCHEMA_VERSION",
+    "AnswerKeyDocument",
+    "AnswerKeyItem",
+    "AnswerKeyMetadata",
     "BBox",
     "Certainty",
     "Channel",
@@ -40,6 +49,7 @@ __all__ = [
     "Coding",
     "ConversionReport",
     "ConversionSummary",
+    "EdgeCaseTag",
     "Experiencer",
     "Extractor",
     "Finding",

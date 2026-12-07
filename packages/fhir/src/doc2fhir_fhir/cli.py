@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -31,7 +32,18 @@ def main(argv: list[str] | None = None) -> int:
         if name == "load":
             p.add_argument("--server", default=DEFAULT_SERVER)
             p.add_argument("--no-validate", action="store_true")
+        p.add_argument("-q", "--quiet", action="store_true", help="don't print progress to stderr")
+        p.add_argument(
+            "--emit-refuted-conditions",
+            action="store_true",
+            help="also convert negated diagnoses to Conditions with verificationStatus=refuted "
+            "(default: skipped as negated_mention)",
+        )
     args = ap.parse_args(argv)
+
+    def say(message: str) -> None:
+        if not args.quiet:
+            print(message, file=sys.stderr, flush=True)
 
     doc = FindingsDocument.model_validate_json(args.findings.read_text())
     stem = args.findings.name.removesuffix(".json").removesuffix(".findings")
@@ -39,7 +51,13 @@ def main(argv: list[str] | None = None) -> int:
     bundle_path = args.bundle or args.findings.with_name(f"{stem}.bundle.json")
 
     if args.cmd == "convert":
-        report, bundle = convert_and_load(doc, client=None, assume_timezone=args.assume_timezone)
+        report, bundle = convert_and_load(
+            doc,
+            client=None,
+            assume_timezone=args.assume_timezone,
+            progress=say,
+            emit_refuted_conditions=args.emit_refuted_conditions,
+        )
     else:
         with FhirClient(args.server) as client:
             report, bundle = convert_and_load(
@@ -47,6 +65,8 @@ def main(argv: list[str] | None = None) -> int:
                 client=client,
                 validate=not args.no_validate,
                 assume_timezone=args.assume_timezone,
+                progress=say,
+                emit_refuted_conditions=args.emit_refuted_conditions,
             )
 
     bundle_path.write_text(json.dumps(bundle, indent=2) + "\n")

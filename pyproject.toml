@@ -5,6 +5,9 @@ description = "Workspace root for doc2fhir: grounded clinical document extractio
 requires-python = ">=3.11"
 license = "Apache-2.0"
 dependencies = [
+    "doc2fhir",
+    "doc2fhir-api",
+    "doc2fhir-bench",
     "doc2fhir-contracts",
     "doc2fhir-extract",
     "doc2fhir-fhir",
@@ -17,6 +20,7 @@ dev = [
     "mypy>=1.13",
     "reportlab>=4.2",
     "import-linter>=2.1",
+    "langextract>=1.0",
 ]
 
 [tool.uv]
@@ -26,6 +30,9 @@ package = false
 members = ["packages/*"]
 
 [tool.uv.sources]
+doc2fhir = { workspace = true }
+doc2fhir-api = { workspace = true }
+doc2fhir-bench = { workspace = true }
 doc2fhir-contracts = { workspace = true }
 doc2fhir-extract = { workspace = true }
 doc2fhir-fhir = { workspace = true }
@@ -46,11 +53,12 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
 "spikes/**" = ["E501"]
+"scripts/make_chart.py" = ["E501"]  # long clinical prose strings
 
 [tool.mypy]
 python_version = "3.11"
 strict = true
-mypy_path = "packages/contracts/src:packages/extract/src:packages/fhir/src"
+mypy_path = "packages/api/src:packages/bench/src:packages/cli/src:packages/contracts/src:packages/extract/src:packages/fhir/src"
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
@@ -58,7 +66,7 @@ module = ["pypdfium2.*", "rapidfuzz.*", "reportlab.*"]
 ignore_missing_imports = true
 
 [tool.importlinter]
-root_packages = ["doc2fhir_contracts", "doc2fhir_extract", "doc2fhir_fhir"]
+root_packages = ["doc2fhir_bench", "doc2fhir_contracts", "doc2fhir_extract", "doc2fhir_fhir"]
 
 [[tool.importlinter.contracts]]
 name = "extract and fhir are independent; both depend only on contracts"
@@ -70,3 +78,9 @@ name = "contracts depends on nothing in the workspace"
 type = "forbidden"
 source_modules = ["doc2fhir_contracts"]
 forbidden_modules = ["doc2fhir_extract", "doc2fhir_fhir"]
+
+[[tool.importlinter.contracts]]
+name = "nothing in the product imports the benchmark"
+type = "forbidden"
+source_modules = ["doc2fhir_contracts", "doc2fhir_extract", "doc2fhir_fhir"]
+forbidden_modules = ["doc2fhir_bench"]

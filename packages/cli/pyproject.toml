@@ -1,0 +1,26 @@
+[project]
+name = "doc2fhir"
+version = "0.1.0"
+description = "Unified CLI for doc2fhir: clinical PDF -> grounded findings.json -> FHIR R4 Bundle"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+    "doc2fhir-contracts",
+    "doc2fhir-extract",
+    "doc2fhir-fhir",
+]
+
+[project.scripts]
+doc2fhir = "doc2fhir_cli.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/doc2fhir_cli"]
+
+[tool.uv.sources]
+doc2fhir-contracts = { workspace = true }
+doc2fhir-extract = { workspace = true }
+doc2fhir-fhir = { workspace = true }

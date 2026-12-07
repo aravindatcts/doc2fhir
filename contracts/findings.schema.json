@@ -171,6 +171,19 @@
           "title": "Channels",
           "type": "array"
         },
+        "llm_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Model used by the LLM channel, if it ran",
+          "title": "Llm Model"
+        },
         "name": {
           "title": "Name",
           "type": "string"
@@ -191,6 +204,14 @@
     "Finding": {
       "additionalProperties": false,
       "properties": {
+        "attributes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Attributes reported by the extraction channel (e.g. LLM polarity, dose), for review",
+          "title": "Attributes",
+          "type": "object"
+        },
         "certainty": {
           "$ref": "#/$defs/Certainty",
           "default": "certain"
@@ -334,7 +355,8 @@
         "vital",
         "diagnosis",
         "medication",
-        "procedure"
+        "procedure",
+        "encounter"
       ],
       "title": "FindingKind",
       "type": "string"

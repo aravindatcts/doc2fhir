@@ -10,6 +10,7 @@ Failure handling (nothing is dropped silently):
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -31,7 +32,16 @@ from doc2fhir_fhir.client import FhirClient, operation_outcome_messages
 from doc2fhir_fhir.mapper import MappingResult, map_findings
 
 BLOCKING = {"fatal", "error"}
-_ORDER = {"Patient": 0, "DocumentReference": 1, "Observation": 2, "Condition": 2, "Provenance": 3}
+_ORDER = {
+    "Patient": 0,
+    "DocumentReference": 1,
+    "Encounter": 2,
+    "Observation": 3,
+    "Condition": 3,
+    "MedicationAdministration": 3,
+    "Procedure": 3,
+    "Provenance": 4,
+}
 
 
 def convert_and_load(
@@ -42,21 +52,37 @@ def convert_and_load(
     load: bool = True,
     assume_timezone: str | None = None,
     converted_at: str | None = None,
+    progress: Callable[[str], None] | None = None,
+    emit_refuted_conditions: bool = False,
 ) -> tuple[ConversionReport, dict[str, Any]]:
-    """Returns (report, bundle of the resources that passed). With client=None, only converts."""
-    mapping = map_findings(doc, assume_timezone=assume_timezone)
+    """Returns (report, bundle of the resources that passed). With client=None, only converts.
+
+    `progress` receives one-line status messages (validation makes one server call per resource)."""
+    say = progress or (lambda _message: None)
+    say(f"converting {len(doc.findings)} findings to FHIR")
+    mapping = map_findings(
+        doc, assume_timezone=assume_timezone, emit_refuted_conditions=emit_refuted_conditions
+    )
+    say(f"{len(mapping.entries)} FHIR resources mapped")
     issues = list(mapping.issues)
     validation: dict[str, list[ValidationMessage]] = {}
     held: dict[str, str] = {}
 
     if client is not None and validate:
-        for e in mapping.entries:
+        n = len(mapping.entries)
+        step = max(1, n // 10)
+        say(f"validating {n} resources with the server's $validate (one call each)")
+        for i, e in enumerate(mapping.entries, 1):
             msgs = client.validate(e.resource)
             validation[e.key] = msgs
             errors = [m for m in msgs if m.severity in BLOCKING]
             if errors:
                 held[e.key] = f"validation_error: {errors[0].diagnostics[:200]}"
+            if i % step == 0 or i == n:
+                say(f"  validated {i}/{n} resources, {len(held)} with errors so far")
         _propagate_holds(mapping, held)
+        if held:
+            say(f"{len(held)} resources held back (validation errors, or depending on one)")
 
     passing = {e.key for e in mapping.entries if e.key not in held}
     bundle = mapping.bundle(passing)
@@ -64,7 +90,8 @@ def convert_and_load(
     load_status: dict[str, tuple[ResourceOutcomeStatus, str | None, str | None]] = {}
     loaded = client is not None and load
     if client is not None and load and passing:
-        load_status = _load(client, mapping, passing, issues)
+        say(f"loading {len(passing)} resources to the server in one transaction")
+        load_status = _load(client, mapping, passing, issues, say)
 
     outcomes: list[ResourceOutcome] = []
     for e in mapping.entries:
@@ -159,6 +186,7 @@ def _load(
     mapping: MappingResult,
     passing: set[str],
     issues: list[Issue],
+    say: Callable[[str], None],
 ) -> dict[str, tuple[ResourceOutcomeStatus, str | None, str | None]]:
     out: dict[str, tuple[ResourceOutcomeStatus, str | None, str | None]] = {}
     entries = [e for e in mapping.entries if e.key in passing]
@@ -179,6 +207,10 @@ def _load(
                 f"Server rejected the transaction (HTTP {resp.status_code}: {detail}); loading one by one."
             ),
         )
+    )
+    say(
+        f"server rejected the transaction (HTTP {resp.status_code}); "
+        f"loading {len(entries)} resources one by one"
     )
     failed: set[str] = set()
     for e in sorted(entries, key=lambda x: _ORDER.get(x.resource["resourceType"], 9)):

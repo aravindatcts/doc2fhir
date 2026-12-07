@@ -68,3 +68,50 @@ def build_rotated_pdf(path: Path) -> Path:
     doc.close()
     Path(str(path) + ".tmp").replace(path)
     return path
+
+
+# Edge cases found on the 3-day synthetic chart (scripts/make_chart.py). One line per case, so a test can
+# name the exact quote. Page 1 is a note, page 2 a lab report, page 3 an EMS sheet with no date at all.
+EDGE_NOTE = [
+    "Patient: Testpatient, Delta   MRN: SYN-000789   DOB: 1970-01-01",
+    "PROGRESS NOTE",
+    "Date of Service: 2026-11-10 06:30",
+    "Vitals: HR 96  SpO2 92-96 % on 2 L.",
+    "Plan: goal MAP 65 or more. Keep SpO2 92 % or more.",
+    "Baseline creatinine 0.9 mg/dL (08/2026).",
+    "Labs today: Sodium 138 mmol/L, Potassium 4.1",
+    "mmol/L, Glucose 128 mg/dL.",
+    "Lactate 1.4 mmol/L at 06:00.",
+    "Lactate 2.6 mmol/L at 23:00 per night team.",
+    "Assessment: Pneumonia, improving.",
+    "Ruled out: meningitis, MRSA pneumonia.",
+    "Labs: Creatinine 1.9 mg/dL (baseline 0.9 mg/dL in 08/2026), Total Bilirubin 2.1 mg/dL.",
+    "Afebrile since 11/09 12:00.",
+    "Sodium 140 mmol/L.",
+    "MAP 58 at 05:50, then MAP 66 at 06:20 after fluids.",
+    "Temp 38.1 C at 05:15. Lactate 1.2 mmol/L.",
+]
+EDGE_LABS = [
+    "Patient: Testpatient, Delta   MRN: SYN-000789",
+    "LABORATORY RESULTS - 2026-11-09",
+    "Collected: 2026-11-09 23:00",
+    "Potassium 6.4 mmol/L  H  Ref 3.5-5.1  HEMOLYZED - redraw requested",
+    "Collected: 2026-11-09 23:40",
+    "Potassium 4.4 mmol/L     Ref 3.5-5.1  redraw, not hemolyzed",
+    "11/10 05:00  Glucose 131 mg/dL",
+]
+EDGE_EMS = [
+    "Patient: Testpatient, Delta   MRN: SYN-000789   DOB: 1970-01-01",
+    "EMS RUN SHEET",
+    "04:44  HR 126  RR 30",
+]
+
+
+def build_edge_case_pdf(path: Path) -> Path:
+    c = canvas.Canvas(str(path), pagesize=letter, invariant=1)
+    c.setTitle("Synthetic edge-case record")
+    c.setFont("Helvetica", 12)
+    for lines in (EDGE_NOTE, EDGE_LABS, EDGE_EMS):
+        _page(c, lines)
+    c.save()
+    return path

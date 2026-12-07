@@ -1,0 +1,280 @@
+{
+  "$defs": {
+    "AnswerKeyItem": {
+      "additionalProperties": false,
+      "description": "One ground-truth clinical fact placed on a specific page of a synthetic PDF.",
+      "properties": {
+        "certainty": {
+          "$ref": "#/$defs/Certainty",
+          "default": "certain"
+        },
+        "code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Code"
+        },
+        "edge_case": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EdgeCaseTag"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "effective_time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective Time"
+        },
+        "expected_status": {
+          "$ref": "#/$defs/FindingStatus",
+          "default": "accepted"
+        },
+        "experiencer": {
+          "$ref": "#/$defs/Experiencer",
+          "default": "patient"
+        },
+        "item_id": {
+          "minLength": 1,
+          "title": "Item Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/FindingKind"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "page": {
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "polarity": {
+          "$ref": "#/$defs/Polarity",
+          "default": "affirmed"
+        },
+        "quote": {
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "item_id",
+        "kind",
+        "label",
+        "page",
+        "quote"
+      ],
+      "title": "AnswerKeyItem",
+      "type": "object"
+    },
+    "AnswerKeyMetadata": {
+      "additionalProperties": false,
+      "description": "Generation parameters and document identity for a synthetic clinical PDF.",
+      "properties": {
+        "days": {
+          "minimum": 1,
+          "title": "Days",
+          "type": "integer"
+        },
+        "document_id": {
+          "description": "SHA-256 of the generated PDF",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "encounter_id": {
+          "title": "Encounter Id",
+          "type": "string"
+        },
+        "filename": {
+          "title": "Filename",
+          "type": "string"
+        },
+        "generator": {
+          "default": "scripts/make_chart.py",
+          "title": "Generator",
+          "type": "string"
+        },
+        "page_count": {
+          "minimum": 1,
+          "title": "Page Count",
+          "type": "integer"
+        },
+        "patient_birth_date": {
+          "description": "ISO date YYYY-MM-DD",
+          "title": "Patient Birth Date",
+          "type": "string"
+        },
+        "patient_mrn": {
+          "title": "Patient Mrn",
+          "type": "string"
+        },
+        "patient_name": {
+          "title": "Patient Name",
+          "type": "string"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document_id",
+        "filename",
+        "days",
+        "seed",
+        "page_count",
+        "patient_mrn",
+        "patient_name",
+        "patient_birth_date",
+        "encounter_id"
+      ],
+      "title": "AnswerKeyMetadata",
+      "type": "object"
+    },
+    "Certainty": {
+      "enum": [
+        "certain",
+        "suspected",
+        "hypothetical"
+      ],
+      "title": "Certainty",
+      "type": "string"
+    },
+    "EdgeCaseTag": {
+      "description": "Deliberate clinical/extraction edge cases embedded in synthetic charts.",
+      "enum": [
+        "negation",
+        "family_history",
+        "past_history",
+        "uncertain",
+        "qualified_negation",
+        "hemolyzed_specimen",
+        "hemolyzed_redraw",
+        "held_or_discontinued_med",
+        "late_entry",
+        "unit_f_vs_c",
+        "mixed_date_format",
+        "baseline_value",
+        "target_or_threshold"
+      ],
+      "title": "EdgeCaseTag",
+      "type": "string"
+    },
+    "Experiencer": {
+      "enum": [
+        "patient",
+        "family",
+        "other"
+      ],
+      "title": "Experiencer",
+      "type": "string"
+    },
+    "FindingKind": {
+      "enum": [
+        "lab",
+        "vital",
+        "diagnosis",
+        "medication",
+        "procedure",
+        "encounter"
+      ],
+      "title": "FindingKind",
+      "type": "string"
+    },
+    "FindingStatus": {
+      "description": "Disposition used by downstream converters: only ACCEPTED findings become FHIR resources.",
+      "enum": [
+        "accepted",
+        "needs_review",
+        "rejected"
+      ],
+      "title": "FindingStatus",
+      "type": "string"
+    },
+    "Polarity": {
+      "enum": [
+        "affirmed",
+        "negated"
+      ],
+      "title": "Polarity",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Machine-readable ground truth paired with a synthetic clinical PDF.",
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/AnswerKeyItem"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "metadata": {
+      "$ref": "#/$defs/AnswerKeyMetadata"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "metadata"
+  ],
+  "title": "AnswerKeyDocument",
+  "type": "object"
+}

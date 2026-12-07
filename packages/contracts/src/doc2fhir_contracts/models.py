@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 FINDINGS_SCHEMA_VERSION = "1.0.0"
 CONVERSION_REPORT_SCHEMA_VERSION = "1.0.0"
+ANSWER_KEY_SCHEMA_VERSION = "1.0.0"
 
 
 class _Model(BaseModel):
@@ -47,6 +48,7 @@ class FindingKind(StrEnum):
     DIAGNOSIS = "diagnosis"
     MEDICATION = "medication"
     PROCEDURE = "procedure"
+    ENCOUNTER = "encounter"  # an arrival, admission, transfer or discharge with its stated time (rules only)
 
 
 class Polarity(StrEnum):
@@ -195,6 +197,10 @@ class Finding(_Model):
     reconciliation_status: ReconciliationStatus = ReconciliationStatus.NOT_RECONCILED
     status: FindingStatus
     status_reason: str | None = None
+    attributes: dict[str, str] = Field(
+        default_factory=dict,
+        description="Attributes reported by the extraction channel (e.g. LLM polarity, dose), for review",
+    )
 
 
 class Tool(_Model):
@@ -206,6 +212,7 @@ class Extractor(_Model):
     name: str
     version: str
     channels: list[Channel]
+    llm_model: str | None = Field(default=None, description="Model used by the LLM channel, if it ran")
 
 
 class FindingsDocument(_Model):
@@ -269,3 +276,66 @@ class ConversionReport(_Model):
     outcomes: list[ResourceOutcome] = Field(default_factory=list)
     issues: list[Issue] = Field(default_factory=list)
     summary: ConversionSummary
+
+
+# --------------------------------------------------------------------------- answer-key.json
+
+
+class EdgeCaseTag(StrEnum):
+    """Deliberate clinical/extraction edge cases embedded in synthetic charts."""
+
+    NEGATION = "negation"
+    FAMILY_HISTORY = "family_history"
+    PAST_HISTORY = "past_history"
+    UNCERTAIN = "uncertain"
+    QUALIFIED_NEGATION = "qualified_negation"
+    HEMOLYZED_SPECIMEN = "hemolyzed_specimen"
+    HEMOLYZED_REDRAW = "hemolyzed_redraw"
+    HELD_OR_DISCONTINUED_MED = "held_or_discontinued_med"
+    LATE_ENTRY = "late_entry"
+    UNIT_F_VS_C = "unit_f_vs_c"
+    MIXED_DATE_FORMAT = "mixed_date_format"
+    BASELINE_VALUE = "baseline_value"
+    TARGET_OR_THRESHOLD = "target_or_threshold"
+
+
+class AnswerKeyMetadata(_Model):
+    """Generation parameters and document identity for a synthetic clinical PDF."""
+
+    generator: str = "scripts/make_chart.py"
+    document_id: str = Field(pattern=r"^[0-9a-f]{64}$", description="SHA-256 of the generated PDF")
+    filename: str
+    days: int = Field(ge=1)
+    seed: int
+    page_count: int = Field(ge=1)
+    patient_mrn: str
+    patient_name: str
+    patient_birth_date: str = Field(description="ISO date YYYY-MM-DD")
+    encounter_id: str
+
+
+class AnswerKeyItem(_Model):
+    """One ground-truth clinical fact placed on a specific page of a synthetic PDF."""
+
+    item_id: str = Field(min_length=1)
+    kind: FindingKind
+    label: str = Field(min_length=1)
+    code: str | None = None
+    value: float | int | str | None = None
+    unit: str | None = None
+    effective_time: str | None = None
+    polarity: Polarity = Polarity.AFFIRMED
+    experiencer: Experiencer = Experiencer.PATIENT
+    certainty: Certainty = Certainty.CERTAIN
+    expected_status: FindingStatus = FindingStatus.ACCEPTED
+    page: int = Field(ge=1)
+    quote: str = Field(min_length=1)
+    edge_case: EdgeCaseTag | None = None
+
+
+class AnswerKeyDocument(_Model):
+    """Machine-readable ground truth paired with a synthetic clinical PDF."""
+
+    schema_version: str = ANSWER_KEY_SCHEMA_VERSION
+    metadata: AnswerKeyMetadata
+    items: list[AnswerKeyItem] = Field(default_factory=list)

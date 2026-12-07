@@ -11,11 +11,12 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from doc2fhir_contracts.models import ConversionReport, FindingsDocument
+from doc2fhir_contracts.models import AnswerKeyDocument, ConversionReport, FindingsDocument
 
 SCHEMAS: dict[str, type[BaseModel]] = {
     "findings.schema.json": FindingsDocument,
     "conversion-report.schema.json": ConversionReport,
+    "answer-key.schema.json": AnswerKeyDocument,
 }
 
 
