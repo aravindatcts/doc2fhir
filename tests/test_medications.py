@@ -38,7 +38,7 @@ def _page(text: str, n: int = 1) -> PageText:
 
 
 def _mar_findings() -> list[Finding]:
-    found, _ = rules.extract_page(document_id=DOC, page=_page(MAR), ctx=rules._Context())
+    found, _ = rules.extract_page(document_id=DOC, page=_page(MAR), ctx=rules.PageContext())
     return [f for f in found if f.kind is FindingKind.MEDICATION]
 
 
@@ -71,7 +71,7 @@ def test_mar_rows_only_administered_doses_are_accepted() -> None:
 
 def test_mar_rows_need_the_header() -> None:
     no_header = MAR.replace("Time Medication Dose Route Status By Comment\n", "")
-    found, _ = rules.extract_page(document_id=DOC, page=_page(no_header), ctx=rules._Context())
+    found, _ = rules.extract_page(document_id=DOC, page=_page(no_header), ctx=rules.PageContext())
     assert not [f for f in found if f.kind is FindingKind.MEDICATION]
 
 

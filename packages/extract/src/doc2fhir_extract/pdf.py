@@ -95,7 +95,7 @@ def _normalize_box(
     )
 
 
-def _read_page(page: pdfium.PdfPage, page_number: int, issues: list[Issue]) -> PageText:
+def read_page(page: pdfium.PdfPage, page_number: int, issues: list[Issue]) -> PageText:
     rotation = int(page.get_rotation() or 0) % 360
     disp_w, disp_h = page.get_size()
     # get_size() reports the displayed size; char boxes are in unrotated user space.
@@ -156,7 +156,7 @@ def _read_page(page: pdfium.PdfPage, page_number: int, issues: list[Issue]) -> P
                 stage=Stage.OCR,
                 code="no_text_layer",
                 message=(
-                    "Page has no usable text layer (likely scanned). OCR is not implemented yet, "
+                    "Page has no usable native text layer (possibly scanned), "
                     "so nothing was extracted from this page."
                 ),
                 page=page_number,
@@ -183,7 +183,7 @@ def load_pdf(path: Path) -> LoadedDocument:
             for i in range(len(doc)):
                 pdf_page = doc[i]
                 try:
-                    pages.append(_read_page(pdf_page, i + 1, issues))
+                    pages.append(read_page(pdf_page, i + 1, issues))
                 finally:
                     pdf_page.close()
         finally:

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Finding, Issue, PatientContext } from "../types/contracts";
 import { findFindingsForSelectedText } from "../lib/highlighting";
 
@@ -12,6 +12,7 @@ interface ExtractedPaneProps {
   selectedFindingIds: Set<string>;
   searchMatchedFindingIds: Set<string>;
   onSelectFindings: (findings: Finding[]) => void;
+  review?: ReactNode;
 }
 
 export function ExtractedPane({
@@ -24,6 +25,7 @@ export function ExtractedPane({
   selectedFindingIds,
   searchMatchedFindingIds,
   onSelectFindings,
+  review,
 }: ExtractedPaneProps) {
   const [showAllPages, setShowAllPages] = useState(false);
 
@@ -70,11 +72,21 @@ export function ExtractedPane({
       </div>
 
       <div className="extracted-scroll">
+        {review}
         {patient && (
           <div
             className={`patient-card ${isPatientSelected ? "is-selected" : ""}`}
             data-testid="patient-info-card"
+            role="button"
+            tabIndex={0}
+            aria-pressed={isPatientSelected}
             onClick={() => onSelectPatient?.()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSelectPatient?.();
+              }
+            }}
           >
             <div className="patient-card-title">Patient Information</div>
             <div className="patient-grid">
@@ -112,6 +124,9 @@ export function ExtractedPane({
                   key={f.finding_id}
                   data-finding-id={f.finding_id}
                   data-testid={`finding-card-${f.finding_id}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
                   className={[
                     "finding-card",
                     isSelected ? "is-selected" : "",
@@ -120,6 +135,12 @@ export function ExtractedPane({
                     .filter(Boolean)
                     .join(" ")}
                   onClick={() => onSelectFindings([f])}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelectFindings([f]);
+                    }
+                  }}
                 >
                   <div className="finding-row-top">
                     <span className="finding-label">

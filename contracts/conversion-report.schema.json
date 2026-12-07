@@ -4,34 +4,42 @@
       "additionalProperties": false,
       "properties": {
         "findings_converted": {
+          "minimum": 0,
           "title": "Findings Converted",
           "type": "integer"
         },
         "findings_skipped": {
+          "minimum": 0,
           "title": "Findings Skipped",
           "type": "integer"
         },
         "findings_total": {
+          "minimum": 0,
           "title": "Findings Total",
           "type": "integer"
         },
         "resources_held_back": {
+          "minimum": 0,
           "title": "Resources Held Back",
           "type": "integer"
         },
         "resources_loaded": {
+          "minimum": 0,
           "title": "Resources Loaded",
           "type": "integer"
         },
         "resources_total": {
+          "minimum": 0,
           "title": "Resources Total",
           "type": "integer"
         },
         "validation_errors": {
+          "minimum": 0,
           "title": "Validation Errors",
           "type": "integer"
         },
         "validation_warnings": {
+          "minimum": 0,
           "title": "Validation Warnings",
           "type": "integer"
         }
@@ -76,6 +84,7 @@
         "page": {
           "anyOf": [
             {
+              "minimum": 1,
               "type": "integer"
             },
             {
@@ -242,6 +251,12 @@
           "type": "array"
         },
         "severity": {
+          "enum": [
+            "fatal",
+            "error",
+            "warning",
+            "information"
+          ],
           "title": "Severity",
           "type": "string"
         }
@@ -265,6 +280,7 @@
       "$ref": "#/$defs/Tool"
     },
     "document_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "title": "Document Id",
       "type": "string"
     },

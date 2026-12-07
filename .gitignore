@@ -7,7 +7,8 @@ __pycache__/
 .pytest_cache/
 dist/
 build/
-
+.claude/
+.agents/
 # local outputs
 *.findings.json
 *.bundle.json
@@ -17,6 +18,7 @@ out/
 # never commit real documents or secrets
 *.env
 .env*
+!.env.example
 data/private/
 spikes/s0_langextract/out/
 

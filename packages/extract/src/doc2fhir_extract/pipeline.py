@@ -19,6 +19,7 @@ from doc2fhir_contracts import (
     Finding,
     FindingKind,
     FindingsDocument,
+    FindingStatus,
     Issue,
     Polarity,
     Severity,
@@ -30,7 +31,9 @@ from doc2fhir_extract.context import lines
 from doc2fhir_extract.dates import process_service_dates
 from doc2fhir_extract.llm import LLMConfig, PageExtractor, ground_raw_extractions
 from doc2fhir_extract.llm_report import finding_lines, page_summary
-from doc2fhir_extract.pdf import PageText, load_pdf
+from doc2fhir_extract.ocr import DEFAULT_OCR_DPI, PageOcrCallable, PageOcrResult
+from doc2fhir_extract.pdf import PageText, Word, load_pdf
+from doc2fhir_extract.pdfium_lock import PDFIUM_LOCK
 from doc2fhir_extract.progress import Progress, format_duration, no_progress
 from doc2fhir_extract.reconcile import reconcile_page
 
@@ -92,6 +95,112 @@ def polarity_conflicts(findings: list[Finding]) -> list[Issue]:
     return issues
 
 
+def _page_from_ocr(page: PageText, ocr_result: PageOcrResult) -> PageText:
+    """Build a PageText with normalized word boxes from an OCR result for an image-only page."""
+    if not ocr_result.lines or ocr_result.width_px <= 0 or ocr_result.height_px <= 0:
+        return page
+    chunks: list[str] = []
+    words: list[Word] = []
+    cursor = 0
+    for ln in ocr_result.lines:
+        txt = ln.text.strip()
+        if not txt:
+            continue
+        if chunks:
+            chunks.append("\r\n")
+            cursor += 2
+        start = cursor
+        end = start + len(txt)
+        chunks.append(txt)
+        words.append(
+            Word(
+                text=txt,
+                char_start=start,
+                char_end=end,
+                bbox=ln.bbox.to_normalized(ocr_result.width_px, ocr_result.height_px),
+            )
+        )
+        cursor = end
+    full_text = "".join(chunks)
+    if not full_text.strip():
+        return page
+    return PageText(
+        page_number=page.page_number,
+        width_pt=page.width_pt,
+        height_pt=page.height_pt,
+        rotation=page.rotation,
+        text=full_text,
+        words=words,
+        has_text_layer=True,
+    )
+
+
+def _apply_ocr_fallback(
+    path: Path,
+    pages: list[PageText],
+    ocr_fn: PageOcrCallable,
+    issues: list[Issue],
+) -> tuple[list[PageText], set[int]]:
+    """Run OCR on pages lacking a text layer and replace them with OCR-backed PageText."""
+    import pypdfium2 as pdfium
+
+    missing_indices = [i for i, p in enumerate(pages) if not p.has_text_layer]
+    if not missing_indices:
+        return pages, set()
+    updated = list(pages)
+    recovered: set[int] = set()
+    with PDFIUM_LOCK:
+        doc = pdfium.PdfDocument(str(path))
+        try:
+            for idx in missing_indices:
+                pdf_page = doc[idx]
+                try:
+                    ocr_res = ocr_fn(pdf_page, idx + 1, DEFAULT_OCR_DPI)
+                    rebuilt = _page_from_ocr(updated[idx], ocr_res)
+                except Exception as exc:  # noqa: BLE001 - preserve results on all other pages
+                    issues.append(
+                        Issue(
+                            severity=Severity.WARNING,
+                            stage=Stage.OCR,
+                            code="ocr_page_failed",
+                            message=f"OCR could not read this page ({type(exc).__name__}).",
+                            page=idx + 1,
+                        )
+                    )
+                    continue
+                finally:
+                    pdf_page.close()
+                if rebuilt.has_text_layer:
+                    updated[idx] = rebuilt
+                    recovered.add(idx + 1)
+                    issues.append(
+                        Issue(
+                            severity=Severity.INFO,
+                            stage=Stage.OCR,
+                            code="ocr_text_recovered",
+                            message=f"Recovered {len(ocr_res.lines)} OCR lines for review.",
+                            page=idx + 1,
+                        )
+                    )
+                else:
+                    issues.append(
+                        Issue(
+                            severity=Severity.WARNING,
+                            stage=Stage.OCR,
+                            code="ocr_no_text",
+                            message=(
+                                "OCR produced no text. Check that the optional engine is available "
+                                "and the scan is legible."
+                            ),
+                            page=idx + 1,
+                        )
+                    )
+        finally:
+            doc.close()
+    issues[:] = [issue for issue in issues if issue.code != "no_text_layer" or issue.page not in recovered]
+    return updated, recovered
+
+
 def extract_document(
     path: Path,
     *,
@@ -99,6 +208,7 @@ def extract_document(
     llm: PageExtractor | None = None,
     llm_config: LLMConfig | None = None,
     propagate_service_dates: bool = False,
+    ocr_fn: PageOcrCallable | None = None,
     progress: Progress | None = None,
     verbose: bool = False,
 ) -> FindingsDocument:
@@ -113,8 +223,13 @@ def extract_document(
     loaded = load_pdf(Path(path))
     doc_id = loaded.source.document_id
     issues = list(loaded.issues)
-    n_pages = len(loaded.pages)
-    no_text = sum(1 for p in loaded.pages if not p.has_text_layer)
+    pages, ocr_pages = (
+        _apply_ocr_fallback(Path(path), loaded.pages, ocr_fn, issues)
+        if ocr_fn is not None
+        else (loaded.pages, set())
+    )
+    n_pages = len(pages)
+    no_text = sum(1 for p in pages if not p.has_text_layer)
     say(
         f"{n_pages} pages"
         + (f" ({no_text} without a text layer: nothing extracted from them)" if no_text else "")
@@ -129,11 +244,11 @@ def extract_document(
     service_dates = process_service_dates(loaded.pages) if propagate_service_dates else {}
 
     findings: list[Finding] = []
-    for page in loaded.pages:
-        page_ctx: rules._Context | None = None
+    for page in pages:
+        page_ctx: rules.PageContext | None = None
         sd = service_dates.get(page.page_number)
         if sd is not None and sd.source == "propagated" and sd.service_date is not None:
-            page_ctx = rules._Context(page_date=sd.service_date)
+            page_ctx = rules.PageContext(page_date=sd.service_date)
             issues.append(
                 _info(
                     "service_date_propagated",
@@ -144,6 +259,21 @@ def extract_document(
         rule_findings, page_issues = rules.extract_page(document_id=doc_id, page=page, ctx=page_ctx)
         issues.extend(page_issues)
         where = f"page {page.page_number}/{n_pages}"
+
+        if page.page_number in ocr_pages:
+            findings.extend(
+                f.model_copy(
+                    update={
+                        "status": FindingStatus.NEEDS_REVIEW,
+                        "status_reason": "ocr_source_requires_review"
+                        if f.status == FindingStatus.ACCEPTED
+                        else f.status_reason,
+                        "attributes": {**f.attributes, "source_text": "ocr"},
+                    }
+                )
+                for f in rule_findings
+            )
+            continue
 
         if llm is None or not page.has_text_layer:
             if llm is not None:
@@ -216,7 +346,7 @@ def extract_document(
             )
         )
         llm_seconds.append(took)
-        left = sum(1 for p in loaded.pages[page.page_number :] if p.has_text_layer)
+        left = sum(1 for p in pages[page.page_number :] if p.has_text_layer)
         eta = f"; about {format_duration(left * sum(llm_seconds) / len(llm_seconds))} left" if left else ""
         merged = reconcile_page(rule_findings, llm_findings, llm_only_policy=cfg.llm_only_policy)
         say(

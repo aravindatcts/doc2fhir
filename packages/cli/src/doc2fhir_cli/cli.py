@@ -8,115 +8,40 @@ cited FHIR R4 Bundle (`doc2fhir-fhir`).
 from __future__ import annotations
 
 import argparse
-import json
 from collections import Counter
-from dataclasses import dataclass
 from pathlib import Path
 
-from doc2fhir_extract.llm import LangExtractRunner, LLMConfig
-from doc2fhir_extract.pipeline import extract_document
-from doc2fhir_extract.progress import Progress, stderr_progress
-from doc2fhir_fhir.cli import DEFAULT_SERVER
-from doc2fhir_fhir.client import FhirClient
-from doc2fhir_fhir.loader import convert_and_load
+from doc2fhir_extract.llm import LLMConfig
+from doc2fhir_extract.progress import stderr_progress
+from doc2fhir_fhir.client import DEFAULT_SERVER
+
+from doc2fhir_cli.runner import RunResult as RunResult
+from doc2fhir_cli.runner import run_pdf as run_pdf
 
 
-@dataclass(frozen=True)
-class RunResult:
-    findings_path: Path
-    bundle_path: Path | None = None
-    report_path: Path | None = None
-    held_back: int = 0
-
-
-def run_pdf(
-    pdf: Path,
-    *,
-    out_dir: Path | None = None,
-    extract_only: bool = False,
-    load: bool = False,
-    server: str = DEFAULT_SERVER,
-    validate: bool = True,
-    assume_timezone: str | None = None,
-    use_llm: bool = False,
-    llm_config: LLMConfig | None = None,
-    propagate_service_dates: bool = False,
-    progress: Progress | None = None,
-    emit_refuted_conditions: bool = False,
-    verbose: bool = False,
-) -> RunResult:
-    """Run extraction and (unless extract_only) FHIR conversion/loading on an input PDF."""
-    if extract_only and load:
-        raise ValueError("Cannot combine --extract-only and --load")
-
-    pdf = Path(pdf)
-    target_dir = Path(out_dir) if out_dir is not None else pdf.parent
-    target_dir.mkdir(parents=True, exist_ok=True)
-    stem = pdf.stem
-
-    cfg = llm_config or LLMConfig()
-    runner = LangExtractRunner(cfg, progress=progress) if use_llm else None
-    doc = extract_document(
-        pdf,
-        llm=runner,
-        llm_config=cfg,
-        propagate_service_dates=propagate_service_dates,
-        progress=progress,
-        verbose=verbose,
-    )
-
-    findings_path = target_dir / f"{stem}.findings.json"
-    findings_path.write_text(doc.model_dump_json(indent=2, exclude_none=True) + "\n")
-
-    status = Counter(f.status.value for f in doc.findings)
-    print(f"{pdf.name}: {doc.source.page_count} pages, {len(doc.findings)} findings {dict(status)}")
-    if runner is not None:
-        recon = Counter(f.reconciliation_status.value for f in doc.findings)
-        ok = sum(c.parsed for c in runner.calls)
-        secs = sum(c.seconds for c in runner.calls)
-        print(f"channels: {dict(recon)} | LLM: {len(runner.calls)} calls, {ok} well-formed, {secs:.0f} s")
-    print(f"wrote {findings_path}")
-
-    if extract_only:
-        return RunResult(findings_path=findings_path)
-
-    bundle_path = target_dir / f"{stem}.bundle.json"
-    report_path = target_dir / f"{stem}.conversion-report.json"
-
-    if load:
-        with FhirClient(server) as client:
-            report, bundle = convert_and_load(
-                doc,
-                client=client,
-                validate=validate,
-                assume_timezone=assume_timezone,
-                progress=progress,
-                emit_refuted_conditions=emit_refuted_conditions,
+def _print_result(pdf: Path, result: RunResult) -> None:
+    doc = result.findings_doc
+    if doc is not None:
+        status = Counter(f.status.value for f in doc.findings)
+        print(f"{pdf.name}: {doc.source.page_count} pages, {len(doc.findings)} findings {dict(status)}")
+        if result.llm_calls:
+            recon = Counter(f.reconciliation_status.value for f in doc.findings)
+            ok = sum(c.parsed for c in result.llm_calls)
+            secs = sum(c.seconds for c in result.llm_calls)
+            print(
+                f"channels: {dict(recon)} | LLM: {len(result.llm_calls)} calls, "
+                f"{ok} well-formed, {secs:.0f} s"
             )
-    else:
-        report, bundle = convert_and_load(
-            doc,
-            client=None,
-            assume_timezone=assume_timezone,
-            progress=progress,
-            emit_refuted_conditions=emit_refuted_conditions,
+    print(f"wrote {result.findings_path}")
+
+    report = result.conversion_report
+    if report is not None and result.bundle_path is not None and result.report_path is not None:
+        s = report.summary
+        print(
+            f"fhir: {s.findings_converted}/{s.findings_total} findings converted, "
+            f"{s.resources_total} resources ({s.resources_held_back} held back, {s.resources_loaded} loaded)"
         )
-
-    bundle_path.write_text(json.dumps(bundle, indent=2) + "\n")
-    report_path.write_text(report.model_dump_json(indent=2, exclude_none=True) + "\n")
-
-    s = report.summary
-    print(
-        f"fhir: {s.findings_converted}/{s.findings_total} findings converted, "
-        f"{s.resources_total} resources ({s.resources_held_back} held back, {s.resources_loaded} loaded)"
-    )
-    print(f"wrote {bundle_path} and {report_path}")
-    return RunResult(
-        findings_path=findings_path,
-        bundle_path=bundle_path,
-        report_path=report_path,
-        held_back=s.resources_held_back,
-    )
+        print(f"wrote {result.bundle_path} and {result.report_path}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -138,6 +63,7 @@ def main(argv: list[str] | None = None) -> int:
         help="Propagate explicit service dates forward across unanchored intermediate pages",
     )
     ap.add_argument("-q", "--quiet", action="store_true", help="Don't print progress to stderr")
+    ap.add_argument("--ocr", action="store_true", help="Use the optional RapidOCR engine on image-only pages")
     ap.add_argument(
         "-v", "--verbose", action="store_true", help="With --llm, print every LLM finding and rejection"
     )
@@ -209,12 +135,14 @@ def main(argv: list[str] | None = None) -> int:
         validate=not args.no_validate,
         assume_timezone=args.assume_timezone,
         use_llm=args.llm,
+        use_ocr=args.ocr,
         llm_config=cfg,
         propagate_service_dates=args.propagate_service_dates,
         progress=None if args.quiet else stderr_progress(),
         emit_refuted_conditions=args.emit_refuted_conditions,
         verbose=args.verbose,
     )
+    _print_result(args.pdf, result)
     return 1 if result.held_back else 0
 
 

@@ -28,8 +28,9 @@ from doc2fhir_contracts import (
 )
 
 from doc2fhir_fhir import __version__
-from doc2fhir_fhir.client import FhirClient, operation_outcome_messages
+from doc2fhir_fhir.client import operation_outcome_messages
 from doc2fhir_fhir.mapper import MappingResult, map_findings
+from doc2fhir_fhir.ports import FhirLoaderPort
 
 BLOCKING = {"fatal", "error"}
 _ORDER = {
@@ -47,7 +48,7 @@ _ORDER = {
 def convert_and_load(
     doc: FindingsDocument,
     *,
-    client: FhirClient | None,
+    client: FhirLoaderPort | None,
     validate: bool = True,
     load: bool = True,
     assume_timezone: str | None = None,
@@ -182,7 +183,7 @@ def _status_from_response(status_line: str) -> ResourceOutcomeStatus:
 
 
 def _load(
-    client: FhirClient,
+    client: FhirLoaderPort,
     mapping: MappingResult,
     passing: set[str],
     issues: list[Issue],

@@ -72,7 +72,7 @@ def _statuses(report: Any) -> dict[str, set[ResourceOutcomeStatus]]:
 
 def test_happy_path_loads_everything_and_reload_is_idempotent(findings_doc: FindingsDocument) -> None:
     srv = FakeServer(warn={"Observation"})
-    report, bundle = convert_and_load(findings_doc, client=srv)  # type: ignore[arg-type]
+    report, bundle = convert_and_load(findings_doc, client=srv)
     s = report.summary
     assert s.resources_held_back == 0
     assert s.resources_loaded == s.resources_total == len(bundle["entry"])
@@ -83,7 +83,7 @@ def test_happy_path_loads_everything_and_reload_is_idempotent(findings_doc: Find
         if o.local_id.count("/") == 1 and o.status is not ResourceOutcomeStatus.SKIPPED
     )
 
-    report2, _ = convert_and_load(findings_doc, client=srv)  # type: ignore[arg-type]
+    report2, _ = convert_and_load(findings_doc, client=srv)
     loaded2 = [o for o in report2.outcomes if o.status is not ResourceOutcomeStatus.SKIPPED]
     assert loaded2 and all(o.status is ResourceOutcomeStatus.UPDATED for o in loaded2)
     assert len(srv.stored) == s.resources_total  # no duplicates
@@ -91,7 +91,7 @@ def test_happy_path_loads_everything_and_reload_is_idempotent(findings_doc: Find
 
 def test_invalid_observations_are_held_back_with_their_provenance(findings_doc: FindingsDocument) -> None:
     srv = FakeServer(invalid={"Observation"})
-    report, bundle = convert_and_load(findings_doc, client=srv)  # type: ignore[arg-type]
+    report, bundle = convert_and_load(findings_doc, client=srv)
     st = _statuses(report)
     assert st["Observation"] == {ResourceOutcomeStatus.HELD_BACK, ResourceOutcomeStatus.SKIPPED}
     assert ResourceOutcomeStatus.CREATED in st["Condition"]  # the rest still loads
@@ -112,7 +112,7 @@ def test_invalid_observations_are_held_back_with_their_provenance(findings_doc: 
 
 def test_invalid_patient_holds_back_everything(findings_doc: FindingsDocument) -> None:
     srv = FakeServer(invalid={"Patient"})
-    report, bundle = convert_and_load(findings_doc, client=srv)  # type: ignore[arg-type]
+    report, bundle = convert_and_load(findings_doc, client=srv)
     assert report.summary.resources_held_back == report.summary.resources_total
     assert bundle["entry"] == []
     assert srv.transactions == 0
@@ -120,7 +120,7 @@ def test_invalid_patient_holds_back_everything(findings_doc: FindingsDocument) -
 
 def test_rejected_transaction_falls_back_to_one_by_one(findings_doc: FindingsDocument) -> None:
     srv = FakeServer(reject_transaction=True, reject_put={"Condition"})
-    report, _ = convert_and_load(findings_doc, client=srv)  # type: ignore[arg-type]
+    report, _ = convert_and_load(findings_doc, client=srv)
     st = _statuses(report)
     assert ResourceOutcomeStatus.CREATED in st["Observation"]
     assert ResourceOutcomeStatus.FAILED in st["Condition"]

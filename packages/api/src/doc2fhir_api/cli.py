@@ -6,25 +6,35 @@ import argparse
 from pathlib import Path
 
 import uvicorn
-from doc2fhir_fhir.cli import DEFAULT_SERVER
 
-from doc2fhir_api.app import DEFAULT_SESSIONS_DIR, DEFAULT_SUMMARY_MODEL, create_app
+from doc2fhir_api.bootstrap import create_app
+from doc2fhir_api.config import DEFAULT_ENV_FILE, load_config, validate_bind_security
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="doc2fhir-api", description="Run the local doc2fhir viewer API server.")
-    ap.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
-    ap.add_argument("--port", type=int, default=8000, help="Bind port (default: 8000)")
+    # Pre-parse --env-file so CLI defaults come from the selected .env + environment variables.
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE)
+    pre_args, _ = pre.parse_known_args(argv)
+    cfg = load_config(pre_args.env_file)
+
+    ap = argparse.ArgumentParser(
+        prog="doc2fhir-api",
+        parents=[pre],
+        description="Run the local doc2fhir viewer API server (configured via .env / DOC2FHIR_* env vars).",
+    )
+    ap.add_argument("--host", default=cfg.host, help=f"Bind host (default: {cfg.host})")
+    ap.add_argument("--port", type=int, default=cfg.port, help=f"Bind port (default: {cfg.port})")
     ap.add_argument(
         "--sessions-dir",
         type=Path,
-        default=DEFAULT_SESSIONS_DIR,
-        help="Directory for local run sessions (default: out/viewer_sessions)",
+        default=cfg.sessions_dir,
+        help=f"Directory for local run sessions (default: {cfg.sessions_dir})",
     )
     ap.add_argument(
         "--fhir-server",
-        default=DEFAULT_SERVER,
-        help=f"FHIR server read (GET only) for patient timelines (default: {DEFAULT_SERVER})",
+        default=cfg.fhir_server,
+        help=f"FHIR server read (GET only) for patient timelines (default: {cfg.fhir_server})",
     )
     ap.add_argument(
         "--no-fhir-server",
@@ -34,24 +44,31 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--fhir-cache-ttl",
         type=float,
-        default=60.0,
-        help="Seconds to reuse a FHIR server read per patient (default: 60; 0 disables the cache)",
+        default=cfg.fhir_cache_ttl_s,
+        help=f"Seconds to reuse a FHIR server read per patient (default: {cfg.fhir_cache_ttl_s:g})",
     )
     ap.add_argument(
         "--summary-model",
-        default=DEFAULT_SUMMARY_MODEL,
-        help=f"Ollama model for the clinical-course summary (default: {DEFAULT_SUMMARY_MODEL})",
+        default=cfg.summary_model,
+        help=f"Ollama model for the clinical-course summary (default: {cfg.summary_model})",
     )
-    ap.add_argument("--ollama-url", default="http://localhost:11434", help="Ollama base URL")
+    ap.add_argument(
+        "--ollama-url",
+        default=cfg.ollama_url,
+        help=f"Ollama base URL (default: {cfg.ollama_url})",
+    )
     args = ap.parse_args(argv)
+
+    validate_bind_security(args.host, cfg.api_token)
     application = create_app(
+        config=cfg,
         sessions_dir=args.sessions_dir,
         fhir_base_url=None if args.no_fhir_server else args.fhir_server,
         fhir_cache_ttl_s=args.fhir_cache_ttl,
         summary_model=args.summary_model,
         ollama_url=args.ollama_url,
     )
-    uvicorn.run(application, host=args.host, port=args.port)
+    uvicorn.run(application, host=args.host, port=args.port, access_log=False)
     return 0
 
 

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { summaryReasonText } from "../components/ClinicalCoursePanel";
 import { TimelinePane, reasonText, type SummaryState } from "../components/TimelinePane";
 import { flagText, seriesTimeDomain, sparkGeometry } from "../lib/timeline";
-import type { ClinicalSummary, ReviewTimelineEvent, TimelineResponse } from "../types/contracts";
+import type { ClinicalSummary, ReviewTimelineEvent, TimelineEvent, TimelineResponse } from "../types/contracts";
 import { DOC, LACTATE_1, LACTATE_2, TIMELINE } from "./timelineFixture";
 
 const RANGE = { low: 0.5, high: 2.2, unit: "mmol/L", text: "Ref 0.5-2.2" };
@@ -14,6 +14,18 @@ const FLAGGED_1 = {
   reference_range: RANGE,
   flag: "high" as const,
   flag_basis: "printed" as const,
+};
+
+const TEMPERATURE: TimelineEvent = {
+  ...LACTATE_1,
+  id: "Observation/d2f-t1",
+  category: "vital",
+  label: "Body temperature",
+  code: { system: "http://loinc.org", code: "8310-5", display: "Body temperature" },
+  time: "2026-11-09T21:00:00-08:00",
+  value: 101.2,
+  unit: "F",
+  unit_code: "[degF]",
 };
 
 const HELD: ReviewTimelineEvent = {
@@ -37,7 +49,7 @@ const WITH_FLAGS: TimelineResponse = {
     fhir_server: { ...TIMELINE.sources.fhir_server, fetched_at: "2026-12-07T03:10:00Z", cached: true },
   },
   days: [
-    { ...TIMELINE.days[0], events: [TIMELINE.days[0].events[0], TIMELINE.days[0].events[1], FLAGGED_1] },
+    { ...TIMELINE.days[0], events: [TIMELINE.days[0].events[0], TIMELINE.days[0].events[1], FLAGGED_1, TEMPERATURE] },
     TIMELINE.days[1],
   ],
   series: [
@@ -59,7 +71,7 @@ const WITH_FLAGS: TimelineResponse = {
           time: "2026-11-09T21:00:00-08:00",
           time_precision: "datetime",
           value: 38.4,
-          event_id: "Observation/d2f-t1",
+          event_id: TEMPERATURE.id,
           original_value: 101.2,
           original_unit: "F",
         },
@@ -152,10 +164,49 @@ describe("printed flags and reference ranges", () => {
     expect(within(row).getByTestId("event-flag")).toHaveAttribute("title", "High: flag printed on the report");
     const tile = screen.getByTestId("trend-http://loinc.org|2524-7-mmol/L");
     expect(within(tile).getByTestId("trend-band")).toBeInTheDocument();
-    expect(tile).toHaveTextContent("ref Ref 0.5-2.2");
+    expect(tile).toHaveTextContent("Reference range 0.5–2.2 mmol/L");
+    expect(tile).toHaveTextContent("Within reference range");
     // the latest lactate (2.1) is not flagged
     expect(within(tile).queryByTestId("trend-flag")).toBeNull();
     expect(screen.getByTestId("trend-http://loinc.org|8310-5-Cel")).toHaveTextContent("converted from F");
+    expect(screen.getByTestId("trend-http://loinc.org|8310-5-Cel")).toHaveTextContent("Reference range unavailable");
+    fireEvent.keyDown(within(tile).getByRole("img"), { key: "ArrowLeft" });
+    expect(within(tile).getByRole("tooltip")).toHaveTextContent("2 mmol/L above upper limit");
+    expect(within(tile).getByRole("status")).toHaveTextContent("2 mmol/L above upper limit");
+  });
+
+  it("uses a result's own reference limits when the reports differ", () => {
+    const lowerLimit = { low: 3, high: null, unit: "mmol/L", text: null };
+    renderPane({ timeline: {
+      ...WITH_FLAGS,
+      days: WITH_FLAGS.days.map((day) => ({ ...day, events: day.events.map((event) =>
+        event.id === LACTATE_2.id ? { ...event, reference_range: lowerLimit } : event,
+      ) })),
+      series: [{ ...WITH_FLAGS.series[0], reference_range: null }],
+    } });
+    const tile = screen.getByTestId("trend-http://loinc.org|2524-7-mmol/L");
+    expect(within(tile).queryByTestId("trend-band")).toBeNull();
+    expect(tile).toHaveTextContent("Reference lower limit 3 mmol/L");
+    expect(tile).toHaveTextContent("0.9 mmol/L below lower limit");
+    fireEvent.keyDown(within(tile).getByRole("img"), { key: "ArrowLeft" });
+    expect(within(tile).getByRole("tooltip")).toHaveTextContent("Reference range 0.5–2.2 mmol/L");
+  });
+
+  it("compares converted readings in their reported unit and skips incompatible ranges", () => {
+    const temperature = { ...TEMPERATURE, reference_range: { low: null, high: 100, unit: "[degF]", text: null } };
+    const timeline = (event: typeof temperature): TimelineResponse => ({
+      ...WITH_FLAGS,
+      days: [{ ...WITH_FLAGS.days[0], events: [event] }],
+      series: [WITH_FLAGS.series[1]],
+    });
+    const test = renderPane({ timeline: timeline(temperature) });
+    const tile = screen.getByTestId("trend-http://loinc.org|8310-5-Cel");
+    expect(tile).toHaveTextContent("Reference upper limit 100 F");
+    expect(tile).toHaveTextContent("1.2 F above upper limit");
+    test.unmount();
+    renderPane({ timeline: timeline({ ...temperature, reference_range: { ...temperature.reference_range, unit: "Cel" } }) });
+    expect(screen.getByTestId("trend-http://loinc.org|8310-5-Cel")).toHaveTextContent("Reference range unavailable");
+    expect(screen.queryByText(/above upper limit/)).toBeNull();
   });
 
   it("shows when the FHIR server was read and that it came from the cache", () => {

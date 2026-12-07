@@ -39,6 +39,7 @@ _FAMILY = re.compile(
     r"\b(family history|fhx|fh:|mother|father|sister|brother|grandmother|grandfather|aunt|uncle)\b", re.I
 )
 _HISTORY = re.compile(r"\b(history of|h/o|hx of|past medical history|pmh|prior|baseline)\b", re.I)
+_DIAGNOSIS_YEAR = re.compile(r"^\s*(?:in\s+|\(\s*)(?:19|20)\d{2}\b(?![-/])", re.I)
 
 # "rule out" / "r/o" express uncertainty, not negation.
 _UNCERTAIN_NOT_NEGATION = {"rule out", "r/o"}
@@ -289,5 +290,5 @@ def detect_context(page: PageText, start: int, end: int) -> MentionContext:
         certainty = Certainty.SUSPECTED
 
     experiencer = Experiencer.FAMILY if _FAMILY.search(before) else Experiencer.PATIENT
-    historical = _HISTORY.search(before) is not None
+    historical = bool(_HISTORY.search(before) or _DIAGNOSIS_YEAR.match(after))
     return MentionContext(polarity, certainty, experiencer, historical)

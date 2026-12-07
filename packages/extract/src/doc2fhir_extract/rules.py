@@ -44,6 +44,7 @@ from doc2fhir_extract.context import (
     to_iso_date,
 )
 from doc2fhir_extract.context import lines as _lines_of
+from doc2fhir_extract.flowsheet import extract_flowsheet
 from doc2fhir_extract.grounding import make_citation
 from doc2fhir_extract.ids import finding_id
 from doc2fhir_extract.pdf import PageText
@@ -94,7 +95,7 @@ TIME_SOURCE_NOTE = "note"  # time of the note/section the value is quoted in
 
 
 @dataclass
-class _Context:
+class PageContext:
     """Date-time state carried down the page."""
 
     last_datetime: str | None = None  # last full date-time stated on a line above
@@ -114,7 +115,7 @@ def _minutes_between(a: str, b: str) -> float:
     return (datetime.fromisoformat(a) - datetime.fromisoformat(b)).total_seconds() / 60
 
 
-def _time_for(line: _Line, pos_in_line: int, ctx: _Context) -> _LineTime:
+def _time_for(line: _Line, pos_in_line: int, ctx: PageContext) -> _LineTime:
     """Effective time for a mention at pos_in_line, and where it came from. Never invents a date.
 
     1. A full date-time on the line (as before).
@@ -149,7 +150,7 @@ def _time_for(line: _Line, pos_in_line: int, ctx: _Context) -> _LineTime:
     return _LineTime(None, None)
 
 
-def _update_context(text: str, ctx: _Context) -> None:
+def _update_context(text: str, ctx: PageContext) -> None:
     """Only a full date-time (a header such as 'Collected:' or 'Date of Service:') dates the lines below.
     Partial date-times in a sentence ('since 11/10 12:00') only date their own sentence."""
     dt = find_datetime(text)
@@ -244,17 +245,22 @@ def _flag(f: Finding, flags: list[str]) -> Finding:
 
 
 def extract_page(
-    *, document_id: str, page: PageText, ctx: _Context | None = None
+    *, document_id: str, page: PageText, ctx: PageContext | None = None
 ) -> tuple[list[Finding], list[Issue]]:
-    ctx = ctx or _Context()
+    ctx = ctx or PageContext()
     findings: list[Finding] = []
     issues: list[Issue] = []
     if not page.has_text_layer:
         return findings, issues
 
     page_lines = _lines_of(page)
+    table_findings, table_issues, table_rows = extract_flowsheet(document_id, page, page_lines)
+    findings.extend(table_findings)
+    issues.extend(table_issues)
     in_mar = in_procedures = False
     for idx, line in enumerate(page_lines):
+        if line.start in table_rows:
+            continue
         line_findings: list[tuple[int, int, Finding]] = []
 
         if _PROC_HEADER.match(line.text):
@@ -460,7 +466,7 @@ def _measurement_finding(
 # --------------------------------------------------------------------------- diagnoses
 
 
-def _diagnoses_in_line(*, document_id: str, page: PageText, line: _Line, ctx: _Context) -> list[Finding]:
+def _diagnoses_in_line(*, document_id: str, page: PageText, line: _Line, ctx: PageContext) -> list[Finding]:
     out: list[Finding] = []
     taken: list[tuple[int, int]] = []
     for concept in catalog.DIAGNOSES:
@@ -514,7 +520,7 @@ def _diagnoses_in_line(*, document_id: str, page: PageText, line: _Line, ctx: _C
     return out
 
 
-def _mar_row(*, document_id: str, page: PageText, line: _Line, ctx: _Context) -> Finding | None:
+def _mar_row(*, document_id: str, page: PageText, line: _Line, ctx: PageContext) -> Finding | None:
     """One MAR administration. Only Given / Started / Rate change are accepted: a held, discontinued, due or
     refused dose is kept for review, never converted as given."""
     m = _MAR_ROW.match(line.text)

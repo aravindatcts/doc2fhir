@@ -7,6 +7,7 @@ has a text layer and no external OCR engine is supplied.
 
 from __future__ import annotations
 
+import importlib
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -17,7 +18,7 @@ import pypdfium2 as pdfium
 from doc2fhir_contracts import BBox
 
 from doc2fhir_extract.chunking import PdfChunk
-from doc2fhir_extract.pdf import _read_page
+from doc2fhir_extract.pdf import read_page
 from doc2fhir_extract.pdfium_lock import PDFIUM_LOCK
 
 DEFAULT_OCR_DPI = 150
@@ -134,7 +135,7 @@ PageOcrCallable = Callable[[Any, int, int], PageOcrResult]
 
 def _ocr_from_text_layer(pdf_page: Any, page_number: int, dpi: int) -> PageOcrResult:
     """Extract line-level pixel bounding boxes from a PDF page's native text layer."""
-    page_text = _read_page(pdf_page, page_number, [])
+    page_text = read_page(pdf_page, page_number, [])
     scale = dpi / 72.0
     width_px = max(1, int(round(page_text.width_pt * scale)))
     height_px = max(1, int(round(page_text.height_pt * scale)))
@@ -187,10 +188,10 @@ def default_ocr_page(pdf_page: Any, page_number: int, dpi: int = DEFAULT_OCR_DPI
     if native.lines:
         return native
     try:
-        from rapidocr_onnxruntime import RapidOCR  # type: ignore[import-not-found]
+        rapidocr_mod = importlib.import_module("rapidocr_onnxruntime")
     except ImportError:
         return native
-    return _rapidocr_page(pdf_page, page_number, dpi, RapidOCR())
+    return _rapidocr_page(pdf_page, page_number, dpi, rapidocr_mod.RapidOCR())
 
 
 def ocr_pdf_chunk(
@@ -226,5 +227,5 @@ def ocr_pdf_chunk(
     if ocr_dir is not None:
         for page_res in results:
             out_path = ocr_dir / f"page_{page_res.page_number:04d}.json"
-            out_path.write_text(json.dumps(page_res.to_dict(), indent=2) + "\n")
+            out_path.write_text(json.dumps(page_res.to_dict(), indent=2) + "\n", encoding="utf-8")
     return results

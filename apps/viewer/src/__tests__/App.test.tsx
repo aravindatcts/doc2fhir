@@ -236,7 +236,12 @@ describe("Dashboard -> Upload -> Start Extraction -> 5s Poll -> Open 3-pane view
     expect(screen.getAllByTestId("pdf-highlight-selected").length).toBe(1);
     expect(screen.getByTestId("fhir-summary")).toHaveTextContent("Observation/d2f-f1");
 
-    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
+    const graphTab = screen.getByRole("tab", { name: "Graph" });
+    await act(async () => {
+      fireEvent.click(graphTab);
+      await vi.dynamicImportSettled();
+    });
+    expect(graphTab).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("mock-react-flow")).toHaveTextContent("nodes:2");
 
     // 5. Click ← Dashboard -> returns to dashboard

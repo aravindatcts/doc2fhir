@@ -1,0 +1,46 @@
+{
+  "name": "python-backend-plugins",
+  "description": "Collection of Claude Code plugins for Python backend development with FastAPI, SQLAlchemy 2.0, and modern tooling",
+  "owner": {
+    "name": "Ruslan Korneev",
+    "email": "shaggybackend@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "python",
+      "description": "Python code quality: ruff linting (ZERO noqa), type checking (ZERO type:ignore), clean code (SOLID), TDD with pytest.",
+      "version": "2.0.0",
+      "author": { "name": "Ruslan Korneev" },
+      "source": "./plugins/python",
+      "category": "development",
+      "tags": ["python", "linting", "ruff", "typing", "clean-code", "pytest", "tdd"]
+    },
+    {
+      "name": "fastapi",
+      "description": "FastAPI scaffolding (modules, DTOs, endpoints) + Alembic migrations with auto-fix for Enum downgrade.",
+      "version": "2.0.0",
+      "author": { "name": "Ruslan Korneev" },
+      "source": "./plugins/fastapi",
+      "category": "development",
+      "tags": ["python", "fastapi", "alembic", "migrations", "sqlalchemy", "scaffolding"]
+    },
+    {
+      "name": "tech-lead",
+      "description": "Architecture design, code review (Review Pyramid), full-cycle TDD development, and structured feature specifications.",
+      "version": "2.0.0",
+      "author": { "name": "Ruslan Korneev" },
+      "source": "./plugins/tech-lead",
+      "category": "development",
+      "tags": ["python", "architecture", "code-review", "tdd", "planning", "features"]
+    },
+    {
+      "name": "linear",
+      "description": "Linear integration: kanban board, cycle management, issue archive/delete, and comment edit/delete. Uses official Linear MCP for standard CRUD.",
+      "version": "2.0.0",
+      "author": { "name": "Ruslan Korneev" },
+      "source": "./plugins/linear",
+      "category": "project-management",
+      "tags": ["linear", "issues", "project-management", "mcp", "kanban", "sprints", "cycles"]
+    }
+  ]
+}

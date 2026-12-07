@@ -71,7 +71,9 @@ describe("timeline helpers", () => {
 
   it("lays sparkline points on a shared time axis", () => {
     const domain = seriesTimeDomain(TIMELINE.series)!;
-    const geo = sparkGeometry(TIMELINE.series[0], domain, 100, 40, 0);
+    const firstSeries = TIMELINE.series[0];
+    if (!firstSeries) throw new Error("expected series[0]");
+    const geo = sparkGeometry(firstSeries, domain, 100, 40, 0);
     expect(geo.points.map((p) => p.x)).toEqual([0, 100]);
     expect(geo.points.map((p) => p.y)).toEqual([0, 40]); // highest value at the top
     expect(geo.path).toBe("M0,0 L100,40");
@@ -79,11 +81,13 @@ describe("timeline helpers", () => {
   });
 
   it("groups repeated mentions of one fact, never different values or times", () => {
+    const baseCit = LACTATE_1.citations[0];
+    if (!baseCit) throw new Error("expected citation");
     const restated = {
       ...LACTATE_1,
       id: "Observation/d2f-f1b",
       finding_id: "f1b",
-      citations: [{ ...LACTATE_1.citations[0], page: 9 }],
+      citations: [{ ...baseCit, page: 9 }],
     };
     const otherValue = { ...restated, id: "Observation/d2f-f1c", value: 4.3 };
     const groups = groupEvents([LACTATE_1, TEMP, restated, otherValue, LACTATE_2]);
@@ -93,11 +97,15 @@ describe("timeline helpers", () => {
       [otherValue.id],
       [LACTATE_2.id],
     ]);
-    expect(groupPages(groups[0], DOC)).toEqual([1, 9]);
+    const firstGroup = groups[0];
+    if (!firstGroup) throw new Error("expected groups[0]");
+    expect(groupPages(firstGroup, DOC)).toEqual([1, 9]);
 
     // the restated reading is one point on the trend
-    const series = { ...TIMELINE.series[0] };
-    series.points = [...series.points, { ...series.points[0], event_id: restated.id }];
+    const baseSeries = TIMELINE.series[0];
+    const basePoint = baseSeries?.points[0];
+    if (!baseSeries || !basePoint) throw new Error("expected series[0].points[0]");
+    const series = { ...baseSeries, points: [...baseSeries.points, { ...basePoint, event_id: restated.id }] };
     expect(sparkGeometry(series, seriesTimeDomain([series])!, 100, 40).points).toHaveLength(2);
   });
 

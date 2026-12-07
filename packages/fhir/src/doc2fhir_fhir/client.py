@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
-from doc2fhir_contracts import ValidationMessage
+from doc2fhir_contracts import ValidationMessage, ValidationSeverity
 
+DEFAULT_SERVER = "http://localhost:8080/fhir"
 FHIR_JSON = "application/fhir+json"
 
 
@@ -120,13 +121,27 @@ def _search_body(resp: httpx.Response, resource_type: str) -> dict[str, Any]:
     return body
 
 
+def _parse_severity(raw: object) -> ValidationSeverity:
+    match str(raw):
+        case "fatal":
+            return "fatal"
+        case "error":
+            return "error"
+        case "warning":
+            return "warning"
+        case "information":
+            return "information"
+        case _:
+            return "error"
+
+
 def operation_outcome_messages(oo: dict[str, Any]) -> list[ValidationMessage]:
     out: list[ValidationMessage] = []
     for issue in oo.get("issue", []):
         diag = issue.get("diagnostics") or issue.get("details", {}).get("text", "")
         out.append(
             ValidationMessage(
-                severity=str(issue.get("severity", "error")),
+                severity=_parse_severity(issue.get("severity", "error")),
                 code=str(issue.get("code", "unknown")),
                 diagnostics=str(diag),
                 location=[str(x) for x in issue.get("location", issue.get("expression", []))],

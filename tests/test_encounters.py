@@ -30,7 +30,7 @@ def _page(text: str, n: int = 1) -> PageText:
 
 
 def _events(text: str = FACE) -> list[Finding]:
-    found, _ = rules.extract_page(document_id=DOC, page=_page(text), ctx=rules._Context())
+    found, _ = rules.extract_page(document_id=DOC, page=_page(text), ctx=rules.PageContext())
     return [f for f in found if f.kind is FindingKind.ENCOUNTER]
 
 

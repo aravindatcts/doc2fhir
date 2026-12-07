@@ -38,7 +38,7 @@ def _page(text: str) -> PageText:
 
 
 def test_printed_flag_and_reference_range_are_read_and_mapped(findings_doc: FindingsDocument) -> None:
-    found, _ = rules.extract_page(document_id=DOC, page=_page(LABS), ctx=rules._Context())
+    found, _ = rules.extract_page(document_id=DOC, page=_page(LABS), ctx=rules.PageContext())
     got = [(f.label, f.attributes.get("interpretation"), f.attributes.get("reference_range")) for f in found]
     assert got == [
         ("Lactate", "H", "0.5-2.2"),

@@ -128,9 +128,9 @@ export interface RunResponse {
   findings_count?: number | null;
   created_at?: string;
   updated_at?: string;
-  findings?: FindingsDocument;
-  bundle?: FhirBundle;
-  conversion_report?: Record<string, unknown>;
+  findings?: FindingsDocument | null;
+  bundle?: FhirBundle | null;
+  conversion_report?: Record<string, unknown> | null;
 }
 
 // --- patient timeline (GET /api/runs/{run_id}/timeline) -------------------------------------------

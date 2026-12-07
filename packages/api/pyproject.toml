@@ -28,4 +28,5 @@ packages = ["src/doc2fhir_api"]
 [tool.uv.sources]
 doc2fhir = { workspace = true }
 doc2fhir-contracts = { workspace = true }
+doc2fhir-extract = { workspace = true }
 doc2fhir-fhir = { workspace = true }

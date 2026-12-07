@@ -11,12 +11,16 @@ page. The fhir package copies citations into each FHIR resource so a resource ca
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 FINDINGS_SCHEMA_VERSION = "1.0.0"
 CONVERSION_REPORT_SCHEMA_VERSION = "1.0.0"
 ANSWER_KEY_SCHEMA_VERSION = "1.0.0"
+
+Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+ValidationSeverity = Literal["fatal", "error", "warning", "information"]
 
 
 class _Model(BaseModel):
@@ -128,7 +132,7 @@ class BBox(_Model):
 class Citation(_Model):
     """Where a finding comes from. Character offsets index into that page's text (PageText.text)."""
 
-    document_id: str = Field(pattern=r"^[0-9a-f]{64}$", description="SHA-256 of the source file")
+    document_id: Sha256 = Field(description="SHA-256 of the source file")
     page: int = Field(ge=1)
     char_start: int = Field(ge=0)
     char_end: int = Field(ge=0)
@@ -157,14 +161,14 @@ class Issue(_Model):
     code: str = Field(description="Stable machine-readable code, e.g. 'missing_effective_time'")
     message: str
     finding_id: str | None = None
-    page: int | None = None
+    page: int | None = Field(default=None, ge=1)
 
 
 # --------------------------------------------------------------------------- findings.json
 
 
 class SourceDocument(_Model):
-    document_id: str = Field(pattern=r"^[0-9a-f]{64}$")
+    document_id: Sha256
     filename: str
     media_type: str = "application/pdf"
     page_count: int = Field(ge=0)
@@ -238,7 +242,7 @@ class ResourceOutcomeStatus(StrEnum):
 
 
 class ValidationMessage(_Model):
-    severity: str  # FHIR OperationOutcome severity: fatal | error | warning | information
+    severity: ValidationSeverity  # FHIR OperationOutcome severity
     code: str
     diagnostics: str
     location: list[str] = Field(default_factory=list)
@@ -255,21 +259,21 @@ class ResourceOutcome(_Model):
 
 
 class ConversionSummary(_Model):
-    findings_total: int
-    findings_converted: int
-    findings_skipped: int
-    resources_total: int
-    resources_held_back: int
-    resources_loaded: int
-    validation_errors: int
-    validation_warnings: int
+    findings_total: int = Field(ge=0)
+    findings_converted: int = Field(ge=0)
+    findings_skipped: int = Field(ge=0)
+    resources_total: int = Field(ge=0)
+    resources_held_back: int = Field(ge=0)
+    resources_loaded: int = Field(ge=0)
+    validation_errors: int = Field(ge=0)
+    validation_warnings: int = Field(ge=0)
 
 
 class ConversionReport(_Model):
     schema_version: str = CONVERSION_REPORT_SCHEMA_VERSION
     converter: Tool
     converted_at: str
-    document_id: str
+    document_id: Sha256
     server: str | None = None
     validated: bool
     loaded: bool
@@ -303,7 +307,7 @@ class AnswerKeyMetadata(_Model):
     """Generation parameters and document identity for a synthetic clinical PDF."""
 
     generator: str = "scripts/make_chart.py"
-    document_id: str = Field(pattern=r"^[0-9a-f]{64}$", description="SHA-256 of the generated PDF")
+    document_id: Sha256 = Field(description="SHA-256 of the generated PDF")
     filename: str
     days: int = Field(ge=1)
     seed: int

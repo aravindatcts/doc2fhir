@@ -75,13 +75,14 @@ def _edge_findings(score: dict[str, Any], target: str) -> list[str]:
     name = display(target)
     lines = []
 
-    gain = hyb["core"]["auto"] - rules["core"]["auto"]
+    core, baseline = hyb["core"], rules["core"]
+    gain = core["auto"] - baseline["auto"]
     lines.append(
-        f"- **Recall:** with {name}, doc2fhir auto-accepts {hyb['overall']['auto']} of "
-        f"{hyb['overall']['expected']} answer-key facts ({pct(hyb['overall']['recall'])}), against "
-        f"{rules['overall']['auto']} ({pct(rules['overall']['recall'])}) for the rules alone: "
-        f"{gain:+d} facts. Precision {pct(hyb['overall']['precision'], 1)} "
-        f"(rules {pct(rules['overall']['precision'], 1)})."
+        f"- **Core recall.** With {name}, doc2fhir auto-accepts {core['auto']} of "
+        f"{core['expected']} eligible lab, vital and diagnosis facts ({pct(core['recall'])}). "
+        f"The rules alone auto-accept {baseline['auto']} ({pct(baseline['recall'])}), "
+        f"a change of {gain:+d} facts. Precision is {pct(core['precision'], 1)} "
+        f"with the model and {pct(baseline['precision'], 1)} with rules alone."
     )
     deltas = []
     for pt in PAGE_TYPES:
@@ -147,7 +148,7 @@ def render(score: dict[str, Any], *, target: str | None = None, title: str | Non
         "",
     ]
     if tgt:
-        out += ["## Where the edge is", "", *_edge_findings(score, tgt), ""]
+        out += [f"## Results for {display(tgt)}", "", *_edge_findings(score, tgt), ""]
 
     out += ["## Headline: facts doc2fhir auto-accepts (labs, vitals, diagnoses)", ""]
     head = ["Setup", "Auto-accepted", "Recall", "Found (incl. review)", "Precision", "Wrong", "Unsafe", "F1",
@@ -208,15 +209,13 @@ def render(score: dict[str, Any], *, target: str | None = None, title: str | Non
             c = arm["by_group"].get(g)
             if c is None:
                 kind_cells.append("–")
-            elif g in ("medication", "procedure"):
-                kind_cells.append(f"found {c['surfaced']}/{c['expected']} (review)")
             else:
                 kind_cells.append(f"{_frac(c)} P {pct(c['precision'], 1)}")
         rows.append(kind_cells)
     out += _table(head, rows)
     out += [
-        "Medications and procedures have no terminology in doc2fhir yet, so they are never auto-accepted; "
-        "'found' counts those surfaced for review.",
+        "Medication and procedure coverage reflects the keyed examples. The rules can accept supported "
+        "documented administrations and performed procedures, and the headline excludes both groups.",
         "",
     ]
 
@@ -314,8 +313,7 @@ def render(score: dict[str, Any], *, target: str | None = None, title: str | Non
         "exhaustive for what doc2fhir can auto-accept (catalog labs, vitals, diagnoses).",
         "- Quantized open models; temperature 0; one recording per model.",
         "- The prompt and few-shot example were tuned on MedGemma 2 E4B, which favours it.",
-        "- MedGemma models are under the Health AI Developer Foundations terms; Gemma 4 and Qwen 2.5 under "
-        "Apache 2.0. Not for clinical use.",
+        "- The evaluation uses synthetic data and offline mapping. See the individual model cards for terms.",
         "",
     ]
     return "\n".join(out)

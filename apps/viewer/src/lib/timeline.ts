@@ -339,7 +339,10 @@ export function sparkGeometry(
     .filter((x): x is { p: TimelineSeries["points"][number]; t: number } => x.t !== null)
     .sort((a, b) => a.t - b.t)
     // the same reading restated on another page is one point
-    .filter((x, i, arr) => i === 0 || arr[i - 1].t !== x.t || arr[i - 1].p.value !== x.p.value)
+    .filter((x, i, arr) => {
+      const prev = arr[i - 1];
+      return !prev || prev.t !== x.t || prev.p.value !== x.p.value;
+    })
     .map(({ p, t }) => ({
       x: round(xOf(t)),
       y: round(yOf(p.value)),

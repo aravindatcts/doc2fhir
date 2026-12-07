@@ -9,6 +9,7 @@ interface DashboardProps {
   onStartExtraction: (runId: string) => void;
   onOpenRun: (runId: string) => void;
   onRefresh: () => void;
+  onDisconnect?: () => void;
 }
 
 function formatTime(iso?: string): string {
@@ -26,6 +27,7 @@ export function Dashboard({
   onStartExtraction,
   onOpenRun,
   onRefresh,
+  onDisconnect,
 }: DashboardProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -37,7 +39,9 @@ export function Dashboard({
     <div className="dashboard-shell" data-testid="dashboard-view">
       <header className="top-bar">
         <div className="brand">
-          <strong>doc2fhir</strong>
+          <h1 className="brand-title" style={{ margin: 0, fontSize: "inherit", fontWeight: 700 }}>
+            doc2fhir
+          </h1>
           <span className="brand-sub">Clinical PDF Extraction &amp; FHIR R4 Dashboard</span>
         </div>
 
@@ -65,6 +69,7 @@ export function Dashboard({
           <button type="button" className="secondary-btn" onClick={onRefresh}>
             Refresh
           </button>
+          {onDisconnect && <button type="button" className="secondary-btn" onClick={onDisconnect}>Disconnect</button>}
         </div>
       </header>
 

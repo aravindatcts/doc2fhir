@@ -112,7 +112,8 @@ async def run_with_retries(
             last_exc = exc
             if attempt < total_attempts and base_delay_s > 0:
                 await asyncio.sleep(min(10.0, base_delay_s * (2 ** (attempt - 1))))
-    assert last_exc is not None
+    if last_exc is None:
+        raise RuntimeError("Retry loop exited without capturing an exception.")
     raise last_exc
 
 

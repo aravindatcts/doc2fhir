@@ -47,13 +47,17 @@ markers = [
 [tool.ruff]
 line-length = 110
 target-version = "py311"
+extend-exclude = [".github/workflows/validate-plugins.py", ".github/scripts/validate_plugins.py"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM"]
+select = ["E", "F", "I", "B", "UP", "SIM", "S", "ASYNC"]
 
 [tool.ruff.lint.per-file-ignores]
-"spikes/**" = ["E501"]
-"scripts/make_chart.py" = ["E501"]  # long clinical prose strings
+"bench/kaggle/**" = ["S"]
+"spikes/**" = ["E501", "S"]
+"scripts/**" = ["S"]
+"scripts/make_chart.py" = ["E501", "S"]  # long clinical prose strings
+"tests/**" = ["S101", "S104", "S105", "S106", "S108", "S311", "S603"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -66,7 +70,15 @@ module = ["pypdfium2.*", "rapidfuzz.*", "reportlab.*"]
 ignore_missing_imports = true
 
 [tool.importlinter]
-root_packages = ["doc2fhir_bench", "doc2fhir_contracts", "doc2fhir_extract", "doc2fhir_fhir"]
+include_external_packages = true
+root_packages = [
+    "doc2fhir_api",
+    "doc2fhir_bench",
+    "doc2fhir_cli",
+    "doc2fhir_contracts",
+    "doc2fhir_extract",
+    "doc2fhir_fhir",
+]
 
 [[tool.importlinter.contracts]]
 name = "extract and fhir are independent; both depend only on contracts"
@@ -77,10 +89,54 @@ modules = ["doc2fhir_extract", "doc2fhir_fhir"]
 name = "contracts depends on nothing in the workspace"
 type = "forbidden"
 source_modules = ["doc2fhir_contracts"]
-forbidden_modules = ["doc2fhir_extract", "doc2fhir_fhir"]
+forbidden_modules = [
+    "doc2fhir_extract",
+    "doc2fhir_fhir",
+    "doc2fhir_cli",
+    "doc2fhir_api",
+    "doc2fhir_bench",
+]
 
 [[tool.importlinter.contracts]]
 name = "nothing in the product imports the benchmark"
 type = "forbidden"
-source_modules = ["doc2fhir_contracts", "doc2fhir_extract", "doc2fhir_fhir"]
+source_modules = [
+    "doc2fhir_contracts",
+    "doc2fhir_extract",
+    "doc2fhir_fhir",
+    "doc2fhir_cli",
+    "doc2fhir_api",
+]
 forbidden_modules = ["doc2fhir_bench"]
+
+[[tool.importlinter.contracts]]
+name = "no package imports CLI presentation modules"
+type = "forbidden"
+source_modules = ["doc2fhir_api", "doc2fhir_extract", "doc2fhir_fhir"]
+forbidden_modules = ["doc2fhir_cli.cli", "doc2fhir_fhir.cli", "doc2fhir_extract.cli"]
+
+[[tool.importlinter.contracts]]
+name = "api internal layers depend strictly inward"
+type = "layers"
+layers = [
+    "doc2fhir_api.bootstrap",
+    "doc2fhir_api.presentation",
+    "doc2fhir_api.application",
+    "doc2fhir_api.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "api presentation, application, and domain never import concrete infrastructure"
+type = "forbidden"
+source_modules = [
+    "doc2fhir_api.presentation",
+    "doc2fhir_api.application",
+    "doc2fhir_api.domain",
+]
+forbidden_modules = ["doc2fhir_api.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "api domain is free of web, HTTP, and database frameworks"
+type = "forbidden"
+source_modules = ["doc2fhir_api.domain"]
+forbidden_modules = ["fastapi", "starlette", "uvicorn", "httpx", "sqlite3", "urllib"]

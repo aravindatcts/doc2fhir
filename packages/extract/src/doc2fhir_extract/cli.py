@@ -7,6 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 from doc2fhir_extract.llm import LangExtractRunner, LLMConfig
+from doc2fhir_extract.ocr import default_ocr_page
 from doc2fhir_extract.pipeline import extract_document
 from doc2fhir_extract.progress import stderr_progress
 
@@ -16,6 +17,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("pdf", type=Path)
     ap.add_argument("-o", "--output", type=Path, help="findings.json path (default: <pdf>.findings.json)")
     ap.add_argument("-q", "--quiet", action="store_true", help="don't print progress to stderr")
+    ap.add_argument("--ocr", action="store_true", help="use the optional RapidOCR engine on image-only pages")
     ap.add_argument(
         "-v", "--verbose", action="store_true", help="with --llm, print every LLM finding and rejection"
     )
@@ -67,7 +69,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.llm:
         runner = LangExtractRunner(cfg, progress=progress)
 
-    doc = extract_document(args.pdf, llm=runner, llm_config=cfg, progress=progress, verbose=args.verbose)
+    doc = extract_document(
+        args.pdf,
+        llm=runner,
+        llm_config=cfg,
+        ocr_fn=default_ocr_page if args.ocr else None,
+        progress=progress,
+        verbose=args.verbose,
+    )
     out = args.output or args.pdf.with_suffix(".findings.json")
     out.write_text(doc.model_dump_json(indent=2, exclude_none=True) + "\n")
 

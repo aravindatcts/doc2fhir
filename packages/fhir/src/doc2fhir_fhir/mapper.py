@@ -355,7 +355,8 @@ def _common(f: Finding, resource_type: str) -> dict[str, Any]:
 
 
 def _codeable(f: Finding) -> dict[str, Any]:
-    assert f.code is not None
+    if f.code is None:
+        raise ValueError(f"Finding {f.finding_id} is missing a required code.")
     coding: dict[str, Any] = {"system": f.code.system, "code": f.code.code}
     if f.code.display:
         coding["display"] = f.code.display
@@ -609,7 +610,8 @@ def _medication_administration(
     issues: list[Issue],
 ) -> dict[str, Any]:
     """A dose given (or an infusion started / re-rated), as stated. Dose, rate and route are as written."""
-    assert f.effective_time is not None
+    if f.effective_time is None:
+        raise ValueError(f"Medication finding {f.finding_id} is missing effective_time.")
     res = _common(f, "MedicationAdministration")
     value, ext = _to_fhir_datetime(f.effective_time, tz, f.finding_id, issues)
     res.update(

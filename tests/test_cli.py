@@ -10,8 +10,10 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import pytest
 from doc2fhir_cli.cli import main
-from doc2fhir_contracts import AnswerKeyDocument, ConversionReport, FindingsDocument
+from doc2fhir_contracts import AnswerKeyDocument, ConversionReport, FindingsDocument, FindingStatus
+from doc2fhir_extract.ocr import OcrLine, PageOcrResult, PixelBBox
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -61,6 +63,25 @@ def test_doc2fhir_cli_extract_only(tmp_path: Path) -> None:
     assert findings.source.document_id == ak.metadata.document_id
     assert not (out_dir / "chart.bundle.json").exists()
     assert not (out_dir / "chart.conversion-report.json").exists()
+
+
+def test_cli_optional_ocr_surfaces_boxed_candidates_without_auto_export(
+    sample_pdf: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fake_ocr(_page: object, page_number: int, _dpi: int) -> PageOcrResult:
+        return PageOcrResult(
+            page_number, 500, 500, [OcrLine("Lactate 9.3 mmol/L", PixelBBox(50, 50, 200, 80), 0.99)]
+        )
+
+    monkeypatch.setattr("doc2fhir_cli.runner.default_ocr_page", fake_ocr, raising=False)
+    assert main([str(sample_pdf), "--out-dir", str(tmp_path), "--ocr"]) == 0
+    findings = FindingsDocument.model_validate_json((tmp_path / "sample.findings.json").read_text())
+    report = ConversionReport.model_validate_json((tmp_path / "sample.conversion-report.json").read_text())
+    recovered = next(f for f in findings.findings if f.value == 9.3)
+    assert recovered.status is FindingStatus.NEEDS_REVIEW
+    assert recovered.status_reason == "ocr_source_requires_review"
+    assert recovered.citations[0].bboxes
+    assert any(out.finding_id == recovered.finding_id and out.status == "skipped" for out in report.outcomes)
 
 
 def test_doc2fhir_console_script_entrypoint(tmp_path: Path) -> None:

@@ -50,7 +50,7 @@ describe("bidirectional PDF and findings search", () => {
     const res = searchPdfAndFindings("lactate", PDF_PAGES, FINDINGS);
     expect(res.matchedFindingIds.has("f-lac")).toBe(true);
     expect(res.matches.length).toBeGreaterThan(0);
-    expect(res.matches[0].page).toBe(2);
+    expect(res.matches[0]?.page).toBe(2);
     expect(res.pdfHighlights.some((h) => h.kind === "search" && h.page === 2)).toBe(true);
   });
 
@@ -58,6 +58,6 @@ describe("bidirectional PDF and findings search", () => {
     const res = searchPdfAndFindings("septic shock", PDF_PAGES, FINDINGS);
     expect(res.matchedFindingIds.size).toBe(0);
     expect(res.matches).toHaveLength(1);
-    expect(res.matches[0].page).toBe(1);
+    expect(res.matches[0]?.page).toBe(1);
   });
 });

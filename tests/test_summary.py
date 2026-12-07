@@ -8,8 +8,17 @@ import re
 from pathlib import Path
 from typing import Any
 
+import httpx
+import pytest
 from doc2fhir_api.app import create_app
-from doc2fhir_api.summary import build_prompt, check_sentence, ollama_llm, select_events, summarize
+from doc2fhir_api.summary import (
+    build_prompt,
+    check_sentence,
+    ollama_llm,
+    openai_llm,
+    select_events,
+    summarize,
+)
 from doc2fhir_api.timeline import ServerSnapshot, TimelineResponse, build_timeline
 from doc2fhir_cli.cli import RunResult
 from fastapi.testclient import TestClient
@@ -71,12 +80,37 @@ def test_sentence_checks_numbers_times_dates_and_concepts() -> None:
         "concept_not_in_cited_events:Norepinephrine",
         "concept_not_in_cited_events:septic shock",
     ]
-    assert check_sentence("Norepinephrine was started at 06:30 for septic shock.", [ne, sx]) == []
+    assert check_sentence("Norepinephrine was started at 06:30 for septic shock.", [ne, sx]) == [
+        "unsupported_relationship"
+    ]
     # a derived number (a duration) is not in any event: rejected, even if arithmetically right
     assert check_sentence("Lactate fell over 36 hours.", [lac1, lac2]) == ["number_not_in_cited_events:36"]
     # "map" as an English word is not the MAP test
     assert check_sentence("The plan was to map the course of lactate.", [lac1]) == []
     assert check_sentence("Something happened.", []) == ["no_cited_events"]
+
+
+def test_summary_binds_values_and_times_to_the_same_events() -> None:
+    lac1, lac2 = [
+        e for day in _timeline().days for e in day.events if e.id in {"Observation/lac1", "Observation/lac2"}
+    ]
+    assert check_sentence("Lactate rose from 4.6 to 1.4 mmol/L.", [lac1, lac2])
+    assert check_sentence("Lactate fell from 1.4 to 4.6 mmol/L.", [lac1, lac2])
+    assert check_sentence("Lactate went from 1.4 to 4.6 mmol/L.", [lac1, lac2])
+    assert check_sentence("Lactate was 1.4 mmol/L at 05:55 on 11/09.", [lac1, lac2])
+    assert check_sentence("Lactate was 4.6 mmol/L on 2025-11-09.", [lac1, lac2])
+    assert check_sentence("Lactate was 4.6 mg/dL on 11/09/2026.", [lac1, lac2])
+    assert check_sentence("Lactate fell from 4.6 to 1.4 mmol/L.", [lac2, lac1]) == []
+
+
+def test_summary_checks_value_against_named_concept() -> None:
+    selected = [
+        e
+        for day in _timeline().days
+        for e in day.events
+        if e.id in {"Observation/lac1", "MedicationAdministration/ne1"}
+    ]
+    assert check_sentence("Lactate was 0.05 mmol/L.", selected)
 
 
 def _stub(sentences: list[dict[str, Any]]) -> Any:
@@ -165,6 +199,11 @@ def test_summary_endpoints(tmp_path: Path) -> None:
     made = client.post(f"/api/runs/{rid}/summary").json()
     assert (made["status"], made["accepted"], made["model"]) == ("ok", 1, "stub")
     assert client.get(f"/api/runs/{rid}/summary").json()["sentences"] == made["sentences"]
+    path = tmp_path / rid / "clinical-summary.json"
+    path.write_text(
+        json.dumps(made), encoding="utf-8"
+    )  # older cache format, before event-relationship checks
+    assert client.get(f"/api/runs/{rid}/summary").status_code == 404
     assert client.post("/api/runs/nope/summary").status_code == 404
 
 
@@ -177,31 +216,16 @@ def test_json_with_text_around_it_is_read() -> None:
     assert summarize(_timeline(), lambda _: "").error == "the model returned an empty answer"
 
 
-class _Resp:
-    def __init__(self, payload: dict[str, Any]) -> None:
-        self.payload = payload
-
-    def __enter__(self) -> _Resp:
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        return None
-
-    def read(self) -> bytes:
-        return json.dumps(self.payload).encode()
-
-
-def test_ollama_adapter_turns_thinking_off_and_reports_an_empty_answer(monkeypatch: Any) -> None:
+def test_ollama_adapter_turns_thinking_off_and_reports_an_empty_answer() -> None:
     """MedGemma 2 thinks by default; its reasoning can use the whole output budget and leave no answer."""
     sent: list[dict[str, Any]] = []
     reply: dict[str, Any] = {"response": '{"sentences": []}'}
 
-    def fake_urlopen(req: Any, timeout: int) -> _Resp:
-        sent.append(json.loads(req.data))
-        return _Resp(reply)
+    def handler(req: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(req.content))
+        return httpx.Response(200, json=reply)
 
-    monkeypatch.setattr("doc2fhir_api.summary.urllib.request.urlopen", fake_urlopen)
-    llm = ollama_llm("medgemma2:e4b")
+    llm = ollama_llm("medgemma2:e4b", transport=httpx.MockTransport(handler))
     assert llm("p") == '{"sentences": []}'
     assert sent[0]["think"] is False and sent[0]["format"] == "json"
 
@@ -212,3 +236,101 @@ def test_ollama_adapter_turns_thinking_off_and_reports_an_empty_answer(monkeypat
     assert "empty answer (done_reason=length, 4096 tokens generated, 9000 characters of thinking)" in (
         out.error or ""
     )
+
+    with pytest.raises(ValueError, match="Unsupported LLM URL"):
+        ollama_llm("medgemma2:e4b", "file:///etc/passwd")
+
+
+def test_short_alias_substring_inside_word_does_not_pass_concept_check() -> None:
+    t = build_timeline(
+        "r1",
+        _bundle(
+            _obs(
+                "lac1",
+                "2524-7",
+                "Lactate (taking three draws)",
+                4.6,
+                "mmol/L",
+                "2026-11-09T05:55",
+            )
+        ),
+        ServerSnapshot(status="disabled"),
+    )
+    (lac,) = [e for d in t.days for e in d.events]
+    # "taking" contains "aki" and "three" contains "hr", neither is a cited concept.
+    assert check_sentence("Patient developed AKI and elevated HR.", [lac]) == [
+        "concept_not_in_cited_events:AKI",
+        "concept_not_in_cited_events:HR",
+    ]
+
+
+def test_blood_pressure_not_treated_as_date_and_iso_date_checked() -> None:
+    t = build_timeline(
+        "r1",
+        _bundle(
+            _obs("sys1", "8480-6", "BP (systolic)", 84.0, "mm[Hg]", "2026-11-09T05:55"),
+            _obs("dia1", "8462-4", "BP (diastolic)", 50.0, "mm[Hg]", "2026-11-09T05:55"),
+            _obs("lac1", "2524-7", "Lactate", 4.6, "mmol/L", "2026-11-09T05:55"),
+        ),
+        ServerSnapshot(status="disabled"),
+    )
+    ev = {e.id: e for d in t.days for e in d.events}
+    sys1, dia1, lac1 = ev["Observation/sys1"], ev["Observation/dia1"], ev["Observation/lac1"]
+    assert check_sentence("BP was 84/50 on 2026-11-09.", [sys1, dia1]) == []
+    # Swapped ISO date (09/11 instead of 11/09) is rejected even though 9 and 11 are in the timestamp.
+    assert check_sentence("Lactate was 4.6 on 2026-09-11.", [lac1]) == ["date_not_in_cited_events:2026-09-11"]
+    # Mentioning BP when only citing lactate is caught.
+    assert check_sentence("BP was 4.6.", [lac1]) == ["concept_not_in_cited_events:BP"]
+
+
+def test_non_list_events_and_too_many_cited_events() -> None:
+    # Non-list events (int or single string) must not crash summarize().
+    out = summarize(
+        _timeline(),
+        _stub(
+            [
+                {"text": "Lactate was 4.6 mmol/L.", "events": 1},
+                {"text": "Lactate was 4.6 mmol/L.", "events": "E1"},
+            ]
+        ),
+    )
+    assert out.sentences[0].accepted is False and out.sentences[0].reasons == ["no_cited_events"]
+    assert out.sentences[1].accepted is True
+
+    # Citing more than MAX_CITED (12) events is rejected with too_many_cited_events.
+    t = build_timeline(
+        "r1",
+        _bundle(
+            *[
+                _obs(f"o{i}", "2524-7", "Lactate", float(i), "mmol/L", f"2026-11-09T{i:02d}:00")
+                for i in range(1, 15)
+            ]
+        ),
+        ServerSnapshot(status="disabled"),
+    )
+    out13 = summarize(
+        t,
+        _stub([{"text": "Lactate was 1 mmol/L.", "events": [f"E{i}" for i in range(1, 14)]}]),
+    )
+    assert out13.sentences[0].accepted is False
+    assert "too_many_cited_events" in out13.sentences[0].reasons
+
+
+def test_openai_adapter_handles_response_and_empty_content() -> None:
+    reply: dict[str, Any] = {
+        "choices": [{"message": {"content": '{"sentences": []}'}, "finish_reason": "stop"}]
+    }
+
+    def handler(_req: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=reply)
+
+    llm = openai_llm("test-model", "http://localhost:8001/v1", transport=httpx.MockTransport(handler))
+    assert llm("p") == '{"sentences": []}'
+
+    reply["choices"] = [{"message": {"content": ""}, "finish_reason": "length"}]
+    out = summarize(_timeline(), llm)
+    assert out.status == "model_error"
+    assert "empty answer (finish_reason=length)" in (out.error or "")
+
+    with pytest.raises(ValueError, match="Unsupported LLM URL"):
+        openai_llm("test-model", "file:///tmp")

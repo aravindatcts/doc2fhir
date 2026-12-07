@@ -14,10 +14,8 @@ from pathlib import Path
 
 from doc2fhir_contracts import FindingsDocument
 
-from doc2fhir_fhir.client import FhirClient
+from doc2fhir_fhir.client import DEFAULT_SERVER, FhirClient
 from doc2fhir_fhir.loader import convert_and_load
-
-DEFAULT_SERVER = "http://localhost:8080/fhir"
 
 
 def main(argv: list[str] | None = None) -> int:

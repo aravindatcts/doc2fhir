@@ -29,10 +29,12 @@ from doc2fhir_contracts.models import (
     ResourceOutcome,
     ResourceOutcomeStatus,
     Severity,
+    Sha256,
     SourceDocument,
     Stage,
     Tool,
     ValidationMessage,
+    ValidationSeverity,
 )
 
 __all__ = [
@@ -64,8 +66,10 @@ __all__ = [
     "ResourceOutcome",
     "ResourceOutcomeStatus",
     "Severity",
+    "Sha256",
     "SourceDocument",
     "Stage",
     "Tool",
     "ValidationMessage",
+    "ValidationSeverity",
 ]

@@ -3,11 +3,13 @@ import * as pdfjsLib from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { PdfHighlight } from "../lib/highlighting";
 import type { PageTextIndex } from "../lib/search";
+import { apiAuthorization } from "../shared/api/http";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 interface PdfPaneProps {
   pdfUrl: string | null;
+  token?: string | null;
   pageNumber: number;
   pageCount: number;
   highlights: PdfHighlight[];
@@ -19,6 +21,7 @@ interface PdfPaneProps {
 
 export function PdfPane({
   pdfUrl,
+  token,
   pageNumber,
   pageCount,
   highlights,
@@ -28,6 +31,10 @@ export function PdfPane({
   onHighlightClick,
 }: PdfPaneProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const onPageCountLoadedRef = useRef(onPageCountLoaded);
+  const onPdfTextIndexedRef = useRef(onPdfTextIndexed);
+  onPageCountLoadedRef.current = onPageCountLoaded;
+  onPdfTextIndexedRef.current = onPdfTextIndexed;
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [zoom, setZoom] = useState<number>(1.15);
   const [canvasSize, setCanvasSize] = useState<{ width: number; height: number }>({
@@ -43,8 +50,10 @@ export function PdfPane({
       return;
     }
     let cancelled = false;
+    let loadedDoc: pdfjsLib.PDFDocumentProxy | null = null;
     setRenderError(null);
-    const loadingTask = pdfjsLib.getDocument(pdfUrl);
+    const httpHeaders = apiAuthorization(pdfUrl, token);
+    const loadingTask = pdfjsLib.getDocument(httpHeaders.Authorization ? { url: pdfUrl, httpHeaders } : pdfUrl);
 
     loadingTask.promise
       .then(async (doc) => {
@@ -52,8 +61,9 @@ export function PdfPane({
           await doc.destroy();
           return;
         }
+        loadedDoc = doc;
         setPdfDoc(doc);
-        onPageCountLoaded?.(doc.numPages);
+        onPageCountLoadedRef.current?.(doc.numPages);
 
         // Extract normalized text boxes per page for bidirectional PDF search.
         const indexed: PageTextIndex[] = [];
@@ -64,11 +74,11 @@ export function PdfPane({
           const items: PageTextIndex["items"] = [];
           for (const raw of textContent.items) {
             if (!("str" in raw) || !raw.str.trim()) continue;
-            const tx = raw.transform as number[];
-            const x = tx[4] ?? 0;
-            const y = tx[5] ?? 0;
+            const tx = Array.isArray(raw.transform) ? raw.transform : [];
+            const x = typeof tx[4] === "number" ? tx[4] : 0;
+            const y = typeof tx[5] === "number" ? tx[5] : 0;
             const w = Math.max(raw.width || 1, 1);
-            const h = Math.max(Math.abs(tx[3] ?? raw.height ?? 10), 8);
+            const h = Math.max(Math.abs(typeof tx[3] === "number" ? tx[3] : (raw.height ?? 10)), 8);
             const x0 = Math.max(0, Math.min(1, x / vp.width));
             const y0 = Math.max(0, Math.min(1, (vp.height - (y + h)) / vp.height));
             const x1 = Math.max(x0, Math.min(1, (x + w) / vp.width));
@@ -82,7 +92,7 @@ export function PdfPane({
           });
         }
         if (!cancelled) {
-          onPdfTextIndexed?.(indexed);
+          onPdfTextIndexedRef.current?.(indexed);
         }
       })
       .catch((err: unknown) => {
@@ -93,9 +103,10 @@ export function PdfPane({
 
     return () => {
       cancelled = true;
+      void loadedDoc?.destroy();
       void loadingTask.destroy();
     };
-  }, [pdfUrl]);
+  }, [pdfUrl, token]);
 
   // Render active page to canvas.
   useEffect(() => {
@@ -185,6 +196,9 @@ export function PdfPane({
                   key={`${h.kind}-${h.page}-${idx}`}
                   data-testid={`pdf-highlight-${h.kind}`}
                   className={`pdf-highlight pdf-highlight-${h.kind}`}
+                  role={h.findingId ? "button" : undefined}
+                  tabIndex={h.findingId ? 0 : undefined}
+                  aria-label={h.findingId ? `Select highlighted finding on page ${h.page}` : undefined}
                   style={{
                     left: `${h.x0 * 100}%`,
                     top: `${h.y0 * 100}%`,
@@ -193,6 +207,12 @@ export function PdfPane({
                   }}
                   onClick={() => {
                     if (h.findingId) onHighlightClick?.(h.findingId);
+                  }}
+                  onKeyDown={(e) => {
+                    if (h.findingId && (e.key === "Enter" || e.key === " ")) {
+                      e.preventDefault();
+                      onHighlightClick?.(h.findingId);
+                    }
                   }}
                 />
               ))}

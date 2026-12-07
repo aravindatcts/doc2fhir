@@ -1,6 +1,14 @@
-import { useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FhirBundle, FhirResource, Finding } from "../types/contracts";
-import { FhirGraph } from "./FhirGraph";
+
+const LazyFhirGraph = lazy(() => import("./FhirGraph"));
+
+type FhirTab = "summary" | "graph" | "json";
+const FHIR_TABS: readonly { id: FhirTab; label: string }[] = [
+  { id: "summary", label: "Summary" },
+  { id: "graph", label: "Graph" },
+  { id: "json", label: "Raw JSON" },
+];
 
 interface FhirPaneProps {
   resources: FhirResource[];
@@ -32,9 +40,17 @@ export function FhirPane({
 }: FhirPaneProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [heightPx, setHeightPx] = useState(DEFAULT_HEIGHT_PX);
-  const [tab, setTab] = useState<"summary" | "graph" | "json">("summary");
+  const [tab, setTab] = useState<FhirTab>("summary");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const dragStartRef = useRef<{ startY: number; startHeight: number } | null>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+      dragCleanupRef.current = null;
+    };
+  }, []);
 
   const safeIndex = Math.min(selectedIndex, Math.max(0, resources.length - 1));
   const activeResource = resources[safeIndex];
@@ -46,19 +62,22 @@ export function FhirPane({
 
   const handleResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (collapsed) setCollapsed(false);
+    dragCleanupRef.current?.();
     dragStartRef.current = { startY: e.clientY, startHeight: heightPx };
     const onMove = (ev: PointerEvent) => {
       if (!dragStartRef.current) return;
       const delta = dragStartRef.current.startY - ev.clientY;
       setHeightPx(clampHeight(dragStartRef.current.startHeight + delta));
     };
-    const onUp = () => {
+    const cleanup = () => {
       dragStartRef.current = null;
       window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointerup", cleanup);
+      dragCleanupRef.current = null;
     };
+    dragCleanupRef.current = cleanup;
     window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointerup", cleanup);
   };
 
   const handleResizeKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -105,45 +124,50 @@ export function FhirPane({
         </div>
 
         {!collapsed && (
-          <div className="fhir-tabs">
-            <button
-              type="button"
-              className={tab === "summary" ? "is-active" : ""}
-              onClick={() => setTab("summary")}
-            >
-              Summary
-            </button>
-            <button
-              type="button"
-              className={tab === "graph" ? "is-active" : ""}
-              onClick={() => setTab("graph")}
-            >
-              Graph
-            </button>
-            <button
-              type="button"
-              className={tab === "json" ? "is-active" : ""}
-              onClick={() => setTab("json")}
-            >
-              Raw JSON
-            </button>
+          <div
+            className="fhir-tabs"
+            role="tablist"
+            aria-label="FHIR inspector views"
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+              e.preventDefault();
+              const idx = FHIR_TABS.findIndex((t) => t.id === tab);
+              const step = e.key === "ArrowRight" ? 1 : -1;
+              const next = FHIR_TABS[(idx + step + FHIR_TABS.length) % FHIR_TABS.length];
+              if (next) setTab(next.id);
+            }}
+          >
+            {FHIR_TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                className={tab === t.id ? "is-active" : ""}
+                onClick={() => setTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
         )}
       </div>
 
       {!collapsed && (
-        <div className={`fhir-body ${tab === "graph" ? "is-graph" : ""}`}>
+        <div className={`fhir-body ${tab === "graph" ? "is-graph" : ""}`} role="tabpanel">
           {tab === "graph" ? (
-            <FhirGraph
-              bundle={bundle}
-              findings={findings}
-              activePage={activePage}
-              pageCount={pageCount}
-              selectedFindingIds={selectedFindingIds}
-              patientSelected={patientSelected}
-              onSelectFindingId={onSelectFindingId}
-              onSelectPatient={onSelectPatient}
-            />
+            <Suspense fallback={<div className="empty-state">Loading FHIR graph…</div>}>
+              <LazyFhirGraph
+                bundle={bundle}
+                findings={findings}
+                activePage={activePage}
+                pageCount={pageCount}
+                selectedFindingIds={selectedFindingIds}
+                patientSelected={patientSelected}
+                onSelectFindingId={onSelectFindingId}
+                onSelectPatient={onSelectPatient}
+              />
+            </Suspense>
           ) : resources.length === 0 ? (
             <div className="empty-state">
               Select an extracted finding (or upload a PDF) to inspect its FHIR R4 resources and citations.

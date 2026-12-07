@@ -3,6 +3,8 @@ and every doubtful one is flagged with a reason (decisions 0002, 0003)."""
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from doc2fhir_contracts import Experiencer, Finding, FindingsDocument, FindingStatus, Polarity
 from doc2fhir_extract.context import datetime_without_year, detect_context, find_datetime, to_iso_date
@@ -48,6 +50,53 @@ def test_goal_or_target_is_flagged(edge_doc: FindingsDocument, quote: str) -> No
 def test_baseline_value_is_flagged_as_historical(edge_doc: FindingsDocument) -> None:
     f = _one(edge_doc, "creatinine 0.9 mg/dL")
     assert (f.status, f.status_reason) == (FindingStatus.NEEDS_REVIEW, "historical_value")
+
+
+def test_bare_historical_year_holds_only_the_past_diagnosis(tmp_path: Path) -> None:
+    from reportlab.pdfgen.canvas import Canvas
+
+    pdf = tmp_path / "diagnoses.pdf"
+    canvas = Canvas(str(pdf))
+    canvas.drawString(50, 720, "MRN: SYN-23")
+    canvas.drawString(50, 700, "Pneumonia in 2019. Pneumonia is present today.")
+    canvas.save()
+    doc = extract_document(pdf)
+    past, present = [f for f in doc.findings if f.label == "Pneumonia"]
+    assert (past.status, past.status_reason) == (FindingStatus.NEEDS_REVIEW, "historical_mention")
+    assert present.status is FindingStatus.ACCEPTED
+    assert [
+        entry.finding_id
+        for entry in map_findings(doc).entries
+        if entry.resource["resourceType"] == "Condition"
+    ] == [present.finding_id]
+
+
+def test_dated_vitals_flowsheet_keeps_column_and_row_evidence(tmp_path: Path) -> None:
+    from reportlab.pdfgen.canvas import Canvas
+
+    pdf = tmp_path / "flowsheet.pdf"
+    canvas = Canvas(str(pdf))
+    for y, line in enumerate(
+        (
+            "MRN: SYN-23",
+            "ICU FLOWSHEET - VITAL SIGNS - 11/09/2026",
+            "Time HR BP (mmHg) MAP RR Temp C SpO2 % O2 device GCS UOP mL/h",
+            "----- --- --------- --- -- ------ ------ --------- --- --------",
+            "06:00 120 85/45 58 28 39.1 93 NC 4L 13 20",
+            "07:00 122 85/48 60 27 39.0 NC 4L 13 15",
+        )
+    ):
+        canvas.drawString(50, 720 - y * 20, line)
+    canvas.save()
+    doc = extract_document(pdf)
+    assert {f.value for f in doc.findings} == {120, 85, 45, 58, 28, 39.1, 93, 13}
+    assert len(doc.findings) == 8
+    assert all(f.effective_time == "2026-11-09T06:00:00" for f in doc.findings)
+    temp = next(f for f in doc.findings if f.value == 39.1)
+    assert temp.unit_ucum == "Cel"
+    assert [c.quote for c in temp.citations] == ["39.1", "Temp C", "06:00", "11/09/2026"]
+    assert all(c.bboxes for c in temp.citations)
+    assert any(issue.code == "flowsheet_row_not_parsed" for issue in doc.issues)
 
 
 def test_hemolyzed_result_is_flagged_but_not_hemolyzed_redraw_is_accepted(edge_doc: FindingsDocument) -> None:

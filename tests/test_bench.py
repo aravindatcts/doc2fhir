@@ -65,12 +65,24 @@ def test_answer_key_covers_everything_the_rules_channel_accepts(
     assert result.rules.by_group["medication"].expected > 30
 
 
-def test_answer_key_flags_known_rules_gap_as_unsafe(chart: tuple[Path, AnswerKeyDocument]) -> None:
-    # "PMH: ... Pneumonia in 2019" is a past diagnosis; the rules channel accepts it today. The benchmark
-    # must show that as an unsafe acceptance, not hide it.
+def test_answer_key_historical_diagnosis_is_held(chart: tuple[Path, AnswerKeyDocument]) -> None:
     pdf, key = chart
-    unsafe = [e for e in score(pdf, key, []).rules.fp_examples if e["outcome"] == "unsafe"]
-    assert [e["key_quote"] for e in unsafe] == ["Pneumonia in 2019"]
+    result = score(pdf, key, []).rules
+    history = next(e for e in result.edge_cases.values() if e["quote"] == "Pneumonia in 2019")
+    assert history["outcome"] == "flagged"
+    assert result.core.unsafe == 0
+    assert result.fhir and result.fhir["wrong_resources"] == 0
+
+
+def test_selected_pages_scope_reference_items_and_mapped_resources(
+    chart: tuple[Path, AnswerKeyDocument],
+) -> None:
+    pdf, key = chart
+    result = score(pdf, key, [], pages=[14])
+    assert result.key_items == sum(item.page == 14 for item in key.items)
+    assert result.rules.fhir is not None
+    assert result.rules.fhir["clinical_resources"] > 0
+    assert "MedicationAdministration" not in result.rules.fhir["resources"]
 
 
 # --------------------------------------------------------------------------- matching
@@ -210,6 +222,7 @@ def test_record_is_resumable_and_scoring_shows_what_grounding_blocks(
 
     (run,) = find_runs(tmp_path, pdf)
     result = score(pdf, key, [run], pages=pages)
+    assert score(pdf, key, [run], pages=pages).to_dict() == result.to_dict()
     arms = result.runs["fake:1b"]["arms"]
     assert arms["llm_unguarded"].core.fp >= 2  # the made-up 9.9 values, accepted as is
     assert arms["llm_grounded"].core.fp == 0  # ... blocked by grounding
@@ -221,8 +234,12 @@ def test_record_is_resumable_and_scoring_shows_what_grounding_blocks(
     )
     assert load_run(out).pages.keys() == {4, 5, 9}
 
+    subset = score(pdf, key, [run], pages=[9]).runs["fake:1b"]
+    assert subset["speed"]["pages_recorded"] == 1
+    assert subset["safety"]["raw_extractions"] == len(run.pages[9].raws)
+
     md = report.render(result.to_dict())
-    assert "## Where the edge is" in md and "fake:1b" in md and "## Safety: what the grounding blocks" in md
+    assert "## Results for fake:1b" in md and "## Safety: what the grounding blocks" in md
 
 
 # --------------------------------------------------------------------------- OpenAI-compatible provider

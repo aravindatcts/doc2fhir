@@ -1,6 +1,6 @@
 # 0008: Clinical-course summary, written by a model and checked sentence by sentence
 
-Status: accepted (2026-12-07). Implemented in `packages/api/src/doc2fhir_api/summary.py`. So far it has been
+Status: accepted (2026-12-07). Implemented in `packages/api/src/doc2fhir_api/domain/summary_verifier.py`. So far it has been
 tested only with a stubbed model; the local model has not been run against it.
 
 ## Context
@@ -37,6 +37,9 @@ A sentence is **accepted** only if all of the following hold:
 | Every date (`11/09`) is the date (or end date) of a cited event | `date_not_in_cited_events:<d>` |
 | Every other number is in a cited event: its value, label, unit, code display, page quotes, printed reference range, or the parts of its time | `number_not_in_cited_events:<n>` |
 | Every catalog concept it names (test, diagnosis, drug, procedure) is the concept of a cited event, or named in its label or quote | `concept_not_in_cited_events:<name>` |
+| Supported lab and vital measurements use the named concept, value, recognized unit and stated time of the same cited event | `measurement_not_in_cited_event` |
+| A supported from/to trend agrees with the ordered values of two cited events with the same code and unit | `unsupported_trend`, `trend_direction_mismatch`, `trend_not_in_cited_events` |
+| Known unsupported causal and interpretive wording is held | `unsupported_relationship` |
 
 - **Short aliases.** Aliases of 3 characters or fewer (MAP, HR, AKI) count only when written in capitals.
   So the English word "map" is not the MAP test.
@@ -60,30 +63,25 @@ Rejected sentences are kept in the result with their reasons. The viewer shows t
   stores it as `clinical-summary.json` in the run's session directory.
   - `409`: the run is not complete, or a summary is already being written for it.
   - `404`: the run is unknown.
-- `GET /api/runs/{run_id}/summary` returns the stored summary, or `404` if none has been written yet.
+- `GET /api/runs/{run_id}/summary` returns the stored summary for the current extraction and verifier version. It returns `404` when a new summary is needed.
 - **Model.** The default is `medgemma2:e4b` on local Ollama: `doc2fhir-api --summary-model …`,
   `--ollama-url …`. An OpenAI-compatible adapter (`openai_llm`) exists for a hosted endpoint.
 - **Scope.** A summary is per run (per document). The "all documents for patient" timeline does not have one.
 
 ### What the viewer shows
-- The notice, always: *written by a language model from the timeline events only; numbers, times, dates and
-  named concepts were checked; wording such as "improved" was not.*
+- The notice describes supported checks and directs readers to the cited events for context.
 - Accepted sentences, each followed by chips for its cited events. A chip selects the event, with its page
   highlight and FHIR resource.
 - The model name, and the counts of accepted sentences, rejected sentences and events sent.
 
 ## Limits (what the checker does not catch)
-- **Wording and direction.**
-  - "Lactate improved", "resolved", "worsened", "due to" are not checked. A sentence can cite the right
-    values and still state the wrong direction or cause.
-  - This is why each sentence shows its cited events.
+- **Free-text wording.** The checks recognize a bounded set of measurement and relationship patterns. Other phrasing can still require manual verification.
 - **Numbers written as words.** "Two doses" is not checked.
 - **Concepts outside the catalog.** A drug or diagnosis not in the catalog is not recognised, so it is not
   checked. The catalog covers what the rules channel codes.
 - **Selection.** The model chooses what to mention. An important event can be left out, and the checker
   cannot tell. The timeline itself remains the complete record.
-- **Shared values.** A number that happens to appear in another cited event passes, even if attached to the
-  wrong test in the sentence. Citing few events per sentence keeps this rare; the cap of 12 bounds it.
+- **Shared values.** Event-level pairing applies to supported lab and vital patterns. Other event types retain the citation-set token checks.
 
 ## Consequences
 - The summary is a reading aid over the cited timeline, not a source of facts. Every fact in an accepted

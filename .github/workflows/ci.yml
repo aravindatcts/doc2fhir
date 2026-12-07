@@ -5,7 +5,7 @@ on:
   pull_request:
 
 jobs:
-  checks:
+  python-checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,8 +16,27 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy packages tests
       - run: uv run lint-imports
-      - name: contract schemas are up to date
+      - name: contract and OpenAPI schemas are up to date
         run: |
           uv run python -m doc2fhir_contracts.schema contracts
+          uv run python -m doc2fhir_api.openapi contracts/openapi.json
           git diff --exit-code contracts/
       - run: uv run pytest -q
+
+  frontend-checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/viewer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/viewer/package-lock.json
+      - run: npm ci
+      - run: npm run check:arch
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

@@ -31,7 +31,7 @@ def main() -> None:
     out_dir = Path(sys.argv[1] if len(sys.argv) > 1 else "contracts")
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, text in render().items():
-        (out_dir / name).write_text(text)
+        (out_dir / name).write_text(text, encoding="utf-8")
         print(f"wrote {out_dir / name}")
 
 

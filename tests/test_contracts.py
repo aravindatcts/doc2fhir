@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from doc2fhir_api.openapi import render_openapi
 from doc2fhir_contracts import (
     AnswerKeyDocument,
     AnswerKeyItem,
@@ -10,11 +11,18 @@ from doc2fhir_contracts import (
     BBox,
     Channel,
     Citation,
+    ConversionReport,
+    ConversionSummary,
     EdgeCaseTag,
     FindingKind,
     FindingsDocument,
     FindingStatus,
     GroundingStatus,
+    Issue,
+    Severity,
+    Stage,
+    Tool,
+    ValidationMessage,
 )
 from doc2fhir_contracts.schema import render
 from pydantic import ValidationError
@@ -26,9 +34,16 @@ def test_schema_files_are_up_to_date() -> None:
     for name, text in render().items():
         path = ROOT / "contracts" / name
         assert path.exists(), f"missing {path}; run: uv run python -m doc2fhir_contracts.schema contracts"
-        assert path.read_text() == text, (
+        assert path.read_text(encoding="utf-8") == text, (
             f"{name} is stale; run: uv run python -m doc2fhir_contracts.schema contracts"
         )
+    openapi_path = ROOT / "contracts" / "openapi.json"
+    assert openapi_path.exists(), (
+        f"missing {openapi_path}; run: uv run python -m doc2fhir_api.openapi contracts/openapi.json"
+    )
+    assert openapi_path.read_text(encoding="utf-8") == render_openapi(), (
+        "contracts/openapi.json is stale; run: uv run python -m doc2fhir_api.openapi contracts/openapi.json"
+    )
 
 
 def test_findings_round_trip(findings_doc: FindingsDocument) -> None:
@@ -37,20 +52,20 @@ def test_findings_round_trip(findings_doc: FindingsDocument) -> None:
 
 
 def test_citation_rejects_bad_spans_and_boxes() -> None:
-    ok = dict(
-        document_id="a" * 64,
-        page=1,
-        char_start=0,
-        char_end=3,
-        quote="abc",
-        channel=Channel.RULES,
-        grounding_status=GroundingStatus.EXACT,
-    )
-    Citation(**ok)  # type: ignore[arg-type]
+    ok: dict[str, object] = {
+        "document_id": "a" * 64,
+        "page": 1,
+        "char_start": 0,
+        "char_end": 3,
+        "quote": "abc",
+        "channel": Channel.RULES,
+        "grounding_status": GroundingStatus.EXACT,
+    }
+    Citation.model_validate(ok)
     with pytest.raises(ValidationError):
-        Citation(**{**ok, "char_end": 0})  # type: ignore[arg-type]
+        Citation.model_validate({**ok, "char_end": 0})
     with pytest.raises(ValidationError):
-        Citation(**{**ok, "document_id": "not-a-hash"})  # type: ignore[arg-type]
+        Citation.model_validate({**ok, "document_id": "not-a-hash"})
     with pytest.raises(ValidationError):
         BBox(x0=0.5, y0=0.1, x1=0.2, y1=0.3)
 
@@ -97,3 +112,45 @@ def test_answer_key_round_trip_and_forbids_extra() -> None:
             page=0,
             quote="Lactate 2.0 mmol/L",
         )
+
+
+def test_conversion_report_and_issue_constraints() -> None:
+    summary = ConversionSummary(
+        findings_total=1,
+        findings_converted=1,
+        findings_skipped=0,
+        resources_total=2,
+        resources_held_back=0,
+        resources_loaded=2,
+        validation_errors=0,
+        validation_warnings=0,
+    )
+    ConversionReport(
+        converter=Tool(name="doc2fhir-fhir", version="0.1.0"),
+        converted_at="2026-01-01T00:00:00Z",
+        document_id="a" * 64,
+        validated=True,
+        loaded=True,
+        summary=summary,
+    )
+    with pytest.raises(ValidationError):
+        ConversionReport(
+            converter=Tool(name="doc2fhir-fhir", version="0.1.0"),
+            converted_at="2026-01-01T00:00:00Z",
+            document_id="not-a-sha256",
+            validated=True,
+            loaded=True,
+            summary=summary,
+        )
+
+    with pytest.raises(ValidationError):
+        ConversionSummary.model_validate({**summary.model_dump(), "findings_total": -1})
+
+    Issue(severity=Severity.WARNING, stage=Stage.EXTRACT, code="x", message="ok", page=None)
+    Issue(severity=Severity.WARNING, stage=Stage.EXTRACT, code="x", message="ok", page=1)
+    with pytest.raises(ValidationError):
+        Issue(severity=Severity.WARNING, stage=Stage.EXTRACT, code="x", message="bad", page=0)
+
+    ValidationMessage(severity="warning", code="informational", diagnostics="ok")
+    with pytest.raises(ValidationError):
+        ValidationMessage.model_validate({"severity": "critical", "code": "invalid", "diagnostics": "bad"})

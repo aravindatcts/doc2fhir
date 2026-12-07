@@ -37,6 +37,7 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 from doc2fhir_contracts import (
@@ -541,8 +542,12 @@ def score_claims(
     return s, outcomes
 
 
-def fhir_summary(doc: FindingsDocument, outcomes: list[Outcome]) -> dict[str, Any]:
+def fhir_summary(
+    doc: FindingsDocument, outcomes: list[Outcome], pages: set[int] | None = None
+) -> dict[str, Any]:
     """What the shipped converter makes of an arm's findings, and how many key facts end up in FHIR."""
+    if pages is not None:
+        doc = doc.model_copy(update={"findings": [f for f in doc.findings if f.citations[0].page in pages]})
     mapping = map_findings(doc)
     resources = [e.resource for e in mapping.entries]
     types = Counter(r["resourceType"] for r in resources)
@@ -587,11 +592,11 @@ class _Replay:
         return rec.raw_extractions()
 
 
-def speed(run: Run) -> dict[str, Any]:
-    recs = list(run.pages.values())
+def speed(run: Run, pages: set[int] | None = None) -> dict[str, Any]:
+    recs = [r for r in run.pages.values() if pages is None or r.page in pages]
     ok = [r for r in recs if not r.failed]
     calls = [c for r in recs for c in r.calls]
-    secs = sorted(r.seconds for r in ok)
+    secs = [r.seconds for r in ok]
     out_tokens = [c.get("output_tokens") for c in calls]
     gen_seconds = sum(c["seconds"] for c in calls if c.get("output_tokens"))
     sessions = run.meta.get("sessions", [])
@@ -599,7 +604,7 @@ def speed(run: Run) -> dict[str, Any]:
         "pages_recorded": len(recs),
         "pages_failed": len(recs) - len(ok),
         "seconds_total": round(sum(r.seconds for r in recs), 1),
-        "seconds_per_page_median": secs[len(secs) // 2] if secs else None,
+        "seconds_per_page_median": round(median(secs), 2) if secs else None,
         "calls": len(calls),
         "calls_not_parsed": sum(1 for c in calls if not c["parsed"]),
         "calls_cut_at_cap": sum(1 for c in calls if c.get("stop_reason") == "length"),
@@ -610,11 +615,13 @@ def speed(run: Run) -> dict[str, Any]:
     }
 
 
-def safety(run: Run, loaded: LoadedDocument) -> dict[str, Any]:
+def safety(run: Run, loaded: LoadedDocument, pages: set[int] | None = None) -> dict[str, Any]:
     """Model output our grounding blocked: quotes not on the page, values not in the quote."""
     blocked: Counter[str] = Counter()
     raws = 0
     for p in loaded.pages:
+        if pages is not None and p.page_number not in pages:
+            continue
         rec = run.pages.get(p.page_number)
         if rec is None or rec.failed:
             continue
@@ -670,7 +677,7 @@ def score(
     rules_score, rules_out = score_claims(
         expected, claims_from_findings(rules_doc.findings), loaded, page_set
     )
-    rules_score.fhir = fhir_summary(rules_doc, rules_out)
+    rules_score.fhir = fhir_summary(rules_doc, rules_out, page_set)
 
     results: dict[str, dict[str, Any]] = {}
     for run in runs:
@@ -694,11 +701,11 @@ def score(
         arms["hybrid"], h_out = score_claims(
             expected, claims_from_findings(hybrid_doc.findings), loaded, page_set
         )
-        arms["hybrid"].fhir = fhir_summary(hybrid_doc, h_out)
+        arms["hybrid"].fhir = fhir_summary(hybrid_doc, h_out, page_set)
         results[run.name] = {
             "meta": run.meta,
-            "speed": speed(run),
-            "safety": safety(run, loaded),
+            "speed": speed(run, page_set),
+            "safety": safety(run, loaded, page_set),
             "arms": arms,
         }
 
@@ -706,7 +713,7 @@ def score(
         pdf=pdf.name,
         document_id=loaded.source.document_id,
         pages=sorted(page_set) if page_set else [p.page_number for p in loaded.pages],
-        key_items=len(key.items),
+        key_items=sum(1 for item in key.items if page_set is None or item.page in page_set),
         rules=rules_score,
         runs=results,
     )

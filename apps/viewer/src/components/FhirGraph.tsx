@@ -20,6 +20,15 @@ interface FhirGraphProps {
   onSelectPatient: () => void;
 }
 
+function isFhirGraphNodeData(value: unknown): value is FhirGraphNodeData {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "resourceType" in value &&
+    typeof (value as { resourceType?: unknown }).resourceType === "string"
+  );
+}
+
 export function FhirGraph({
   bundle,
   findings,
@@ -53,11 +62,10 @@ export function FhirGraph({
   );
 
   const handleNodeClick: NodeMouseHandler = (_evt, node) => {
-    const data = node.data as FhirGraphNodeData | undefined;
-    if (!data) return;
-    if (data.findingId) {
-      onSelectFindingId(data.findingId);
-    } else if (data.resourceType === "Patient") {
+    if (!isFhirGraphNodeData(node.data)) return;
+    if (node.data.findingId) {
+      onSelectFindingId(node.data.findingId);
+    } else if (node.data.resourceType === "Patient") {
       onSelectPatient();
     }
   };
@@ -113,3 +121,5 @@ export function FhirGraph({
     </div>
   );
 }
+
+export default FhirGraph;

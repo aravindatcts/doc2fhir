@@ -6,7 +6,7 @@ Build an interactive web application (`apps/viewer`) backed by a local Python AP
 
 ### Core User Capabilities
 1. **PDF Upload & Async LLM Pipeline Execution (with 5-Second Polling):**
-   - Upload a PDF in the UI → `POST /api/runs` saves the PDF to a local session directory, kicks off `doc2fhir` in the background **always with LLM enabled** (`use_llm=True`, rules + MedGemma/LangExtract + offline FHIR `convert`), and immediately returns `202 Accepted` with `{run_id, status: "processing", message: "File will be available in a few minutes."}`.
+   - `POST /api/runs` saves the PDF locally and returns `201 Created` with the `uploaded` state. `POST /api/runs/{run_id}/start` returns `202 Accepted` and submits rules + configured model extraction and offline FHIR conversion. A queued run reports `processing` with a queue message. A full queue returns `503` with `detail: "run_queue_full"`.
    - The React UI polls `GET /api/runs/{run_id}` every **5 seconds**, displaying a non-blocking status banner/state ("File will be available in a few minutes...") while `status === "processing"`. Once `status === "completed"`, the response delivers `findings.json`, `bundle.json`, `conversion-report.json`, and `pdf_url`, and the 3-pane viewer loads automatically. If `status === "failed"`, the UI shows the error message cleanly.
 2. **Side-by-Side Workspace (Top Split):**
    - **Left Pane — PDF Viewer:** Renders the PDF page-by-page using `pdfjs-dist` with zoom/page controls and a normalized `[0, 1]` bounding-box highlight overlay aligned to `Citation.bboxes`.
@@ -48,8 +48,11 @@ Build an interactive web application (`apps/viewer`) backed by a local Python AP
      - `range`: computed; the value is outside the range printed for the same test and unit.
 
      Series carry `reference_range` (no band when the report prints different ranges: `reference_ranges_differ`),
-     and points carry `flag` / `flag_basis`. The UI shades the normal band in trend tiles and marks flagged values
-     with an icon and letter (▲ H / ▼ L). Computed flags are marked as such, never shown as printed.
+     and points carry `flag` / `flag_basis`. Trend tiles label and shade the documented reference limits. The latest
+     or selected result shows its distance beyond the applicable limit in the reported unit. Hovering a point or
+     using the arrow keys shows that result's limits and comparison. When reports give different limits, each
+     result uses its own documented range. Computed flags are labeled and flagged values use an icon and letter
+     (▲ H / ▼ L).
    - **Unit conversion.** A series written in different units is converted only when the conversion is exact
      (°F↔°C, lb↔kg, g↔kg), into the majority unit:
      - points keep `original_value` and `original_unit`;
@@ -253,12 +256,19 @@ export function highlightsForFinding(
 
 ---
 
+## Local laboratory review
+
+- `GET /api/runs/{run_id}/review` returns reviewable laboratory findings, the extraction fingerprint and the latest decision revision.
+- `PUT /api/runs/{run_id}/review/{finding_id}` accepts the current `findings_revision`, `revision`, `decision` (`accept` or `reject`) and a reason. Acceptance is restricted to eligible source-backed lab results. A stale revision returns `409`. The original findings remain the evidence record.
+- `POST /api/runs/{run_id}/review/export` takes the same revision identifiers and returns the bundle and conversion report for that revision. The FHIR mapper excludes rejected and unresolved findings as usual. Timeline and summary continue to reflect the original extraction.
+- Optional API bearer authentication covers the JSON API and the PDF URL. After a `401`, the viewer prompts for the existing operator token and keeps it in memory for the connection.
+
 ## Out of Scope (Deferred to V2)
 
 - **Live HAPI FHIR server loading from the UI** — V1 uses offline `convert` only to avoid accidental writes to the shared HAPI server at `localhost:8080`.
-- **Interactive review editing (accept/reject `needs_review` findings and re-export FHIR)** — deferred to V2 human-in-the-loop workflow.
-- **Persistent database / multi-user authentication** — V1 is a local single-user developer/reviewer tool backed by local disk sessions.
-- **OCR image overlay / scanned-page viewer toggle** — deferred until RapidOCR is wired into the main pipeline.
+- **Review for additional finding types and timeline recomputation from review** — the current pilot covers laboratory review and offline export.
+- **Multi-user authentication and authorization** — the local single-user tool stores run metadata and decisions in SQLite and uses local session directories for documents and generated artifacts.
+- **Scan-only identity verification** — optional OCR recovers image-only page findings for review. A native-text patient identifier is required for FHIR mapping.
 
 ---
 
