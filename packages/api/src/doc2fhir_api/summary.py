@@ -274,14 +274,23 @@ def check_sentence(text: str, cited: list[TimelineEvent]) -> list[str]:
 # --------------------------------------------------------------------------- generation
 
 
+def _load_json(text: str) -> Any:
+    try:
+        return json.loads(text)
+    except ValueError:
+        return None
+
+
 def _parse(raw: str) -> list[dict[str, Any]] | None:
     text = raw.strip()
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
-    try:
-        data = json.loads(text)
-    except ValueError:
-        return None
+    data = _load_json(text)
+    if data is None:
+        # text around the JSON object ("Here is the summary: {...}"): take the outermost object
+        start, end = text.find("{"), text.rfind("}")
+        if start >= 0 and end > start:
+            data = _load_json(text[start : end + 1])
     items = data.get("sentences") if isinstance(data, dict) else None
     if not isinstance(items, list):
         return None
@@ -315,7 +324,7 @@ def summarize(
         return result("model_error", error=f"{type(exc).__name__}: {str(exc)[:300]}")
     items = _parse(raw)
     if items is None:
-        return result("model_output_not_parsed", error=raw[:300])
+        return result("model_output_not_parsed", error=raw[:300] or "the model returned an empty answer")
 
     sentences: list[SummarySentence] = []
     for item in items:
@@ -342,10 +351,30 @@ def summarize(
 # --------------------------------------------------------------------------- model adapters
 
 
+def _post_json(url: str, body: dict[str, Any], timeout_s: int) -> dict[str, Any]:
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+        data: dict[str, Any] = json.loads(resp.read())
+    return data
+
+
 def ollama_llm(
-    model: str, url: str = "http://localhost:11434", *, timeout_s: int = 600, num_ctx: int = 16384
+    model: str,
+    url: str = "http://localhost:11434",
+    *,
+    timeout_s: int = 600,
+    num_ctx: int = 16384,
+    num_predict: int = 4096,
 ) -> SummaryLLM:
-    """Local Ollama, JSON-constrained, temperature 0."""
+    """Local Ollama, JSON-constrained, temperature 0, thinking off.
+
+    Thinking models (MedGemma 2 has thinking on by default) put their reasoning in a separate `thinking`
+    field; with thinking on, the reasoning can use the whole output budget and leave `response` empty. An
+    empty answer is raised with Ollama's reason, so it is reported as `model_error` (not stored)."""
 
     def call(prompt: str) -> str:
         body = {
@@ -353,15 +382,18 @@ def ollama_llm(
             "prompt": prompt,
             "format": "json",
             "stream": False,
-            "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": 2048},
+            "think": False,
+            "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": num_predict},
         }
-        req = urllib.request.Request(
-            f"{url.rstrip('/')}/api/generate",
-            data=json.dumps(body).encode(),
-            headers={"Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            return str(json.loads(resp.read()).get("response") or "")
+        out = _post_json(f"{url.rstrip('/')}/api/generate", body, timeout_s)
+        text = str(out.get("response") or "")
+        if not text.strip():
+            raise RuntimeError(
+                f"the model returned an empty answer (done_reason={out.get('done_reason')}, "
+                f"{out.get('eval_count')} tokens generated, {len(out.get('thinking') or '')} characters of "
+                "thinking)"
+            )
+        return text
 
     return call
 
@@ -377,13 +409,13 @@ def openai_llm(model: str, base_url: str, *, timeout_s: int = 600) -> SummaryLLM
             "max_tokens": 2048,
             "response_format": {"type": "json_object"},
         }
-        req = urllib.request.Request(
-            f"{base_url.rstrip('/')}/chat/completions",
-            data=json.dumps(body).encode(),
-            headers={"Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            out = json.loads(resp.read())
-        return str(out["choices"][0]["message"].get("content") or "")
+        out = _post_json(f"{base_url.rstrip('/')}/chat/completions", body, timeout_s)
+        choice = out["choices"][0]
+        text = str(choice["message"].get("content") or "")
+        if not text.strip():
+            raise RuntimeError(
+                f"the model returned an empty answer (finish_reason={choice.get('finish_reason')})"
+            )
+        return text
 
     return call

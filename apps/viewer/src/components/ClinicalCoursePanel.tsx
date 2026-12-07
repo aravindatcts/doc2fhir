@@ -14,7 +14,7 @@ interface ClinicalCoursePanelProps {
 const STATUS_TEXT: Record<ClinicalSummary["status"], string> = {
   ok: "",
   no_grounded_sentences: "The model wrote no sentence that passed the checks.",
-  model_error: "The summary model could not be reached or failed.",
+  model_error: "The summary model failed or gave no answer.",
   model_output_not_parsed: "The model's answer was not in the expected format; nothing is shown.",
   no_events: "The timeline has no events to summarise.",
 };

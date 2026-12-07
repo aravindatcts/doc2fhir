@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from doc2fhir_api.app import create_app
-from doc2fhir_api.summary import build_prompt, check_sentence, select_events, summarize
+from doc2fhir_api.summary import build_prompt, check_sentence, ollama_llm, select_events, summarize
 from doc2fhir_api.timeline import ServerSnapshot, TimelineResponse, build_timeline
 from doc2fhir_cli.cli import RunResult
 from fastapi.testclient import TestClient
@@ -166,3 +166,49 @@ def test_summary_endpoints(tmp_path: Path) -> None:
     assert (made["status"], made["accepted"], made["model"]) == ("ok", 1, "stub")
     assert client.get(f"/api/runs/{rid}/summary").json()["sentences"] == made["sentences"]
     assert client.post("/api/runs/nope/summary").status_code == 404
+
+
+def test_json_with_text_around_it_is_read() -> None:
+    raw = (
+        'Here is the summary:\n{"sentences": [{"text": "Lactate was 4.6 mmol/L.", "events": ["E1"]}]}\nDone.'
+    )
+    out = summarize(_timeline(), lambda _: raw)
+    assert (out.status, out.accepted) == ("ok", 1)
+    assert summarize(_timeline(), lambda _: "").error == "the model returned an empty answer"
+
+
+class _Resp:
+    def __init__(self, payload: dict[str, Any]) -> None:
+        self.payload = payload
+
+    def __enter__(self) -> _Resp:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def read(self) -> bytes:
+        return json.dumps(self.payload).encode()
+
+
+def test_ollama_adapter_turns_thinking_off_and_reports_an_empty_answer(monkeypatch: Any) -> None:
+    """MedGemma 2 thinks by default; its reasoning can use the whole output budget and leave no answer."""
+    sent: list[dict[str, Any]] = []
+    reply: dict[str, Any] = {"response": '{"sentences": []}'}
+
+    def fake_urlopen(req: Any, timeout: int) -> _Resp:
+        sent.append(json.loads(req.data))
+        return _Resp(reply)
+
+    monkeypatch.setattr("doc2fhir_api.summary.urllib.request.urlopen", fake_urlopen)
+    llm = ollama_llm("medgemma2:e4b")
+    assert llm("p") == '{"sentences": []}'
+    assert sent[0]["think"] is False and sent[0]["format"] == "json"
+
+    reply.clear()
+    reply.update({"response": "", "thinking": "x" * 9000, "done_reason": "length", "eval_count": 4096})
+    out = summarize(_timeline(), llm)
+    assert out.status == "model_error"
+    assert "empty answer (done_reason=length, 4096 tokens generated, 9000 characters of thinking)" in (
+        out.error or ""
+    )
