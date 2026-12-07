@@ -26,6 +26,7 @@ samples/
 # React viewer dependencies & build artifacts
 apps/viewer/node_modules/
 apps/viewer/dist/
+*.tsbuildinfo
 .DS_Store
 
 # benchmark recordings (model output on synthetic charts) and the Kaggle upload folder
