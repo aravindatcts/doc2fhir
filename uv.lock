@@ -711,6 +711,7 @@ source = { editable = "packages/api" }
 dependencies = [
     { name = "doc2fhir" },
     { name = "doc2fhir-contracts" },
+    { name = "doc2fhir-extract" },
     { name = "doc2fhir-fhir" },
     { name = "fastapi" },
     { name = "httpx" },
@@ -722,6 +723,7 @@ dependencies = [
 requires-dist = [
     { name = "doc2fhir", editable = "packages/cli" },
     { name = "doc2fhir-contracts", editable = "packages/contracts" },
+    { name = "doc2fhir-extract", editable = "packages/extract" },
     { name = "doc2fhir-fhir", editable = "packages/fhir" },
     { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "httpx", specifier = ">=0.28,<1" },

@@ -6,8 +6,9 @@ const LANE_TITLES: Record<TimelineSpan["kind"], string> = {
   location: "Location",
   medication: "Medications",
   condition: "Problems",
+  review: "Awaiting review (not FHIR)",
 };
-const LANE_ORDER: TimelineSpan["kind"][] = ["location", "medication", "condition"];
+const LANE_ORDER: TimelineSpan["kind"][] = ["location", "medication", "condition", "review"];
 
 interface LanesPanelProps {
   spans: TimelineSpan[];
@@ -19,7 +20,9 @@ interface LanesPanelProps {
 /**
  * Lanes on a shared time axis. A mention span (conditions, medications) runs from the first to the last dated
  * mention: when the chart documents it, not when it was active. A stated period (a location stay) ends only
- * where the source states an end; otherwise the bar runs to the edge and says "end not stated".
+ * where the source states an end; otherwise the bar runs to the edge and says "end not stated". Review rows
+ * (findings held back for review) have marks only, drawn as dashed diamonds: they are not FHIR and not a
+ * stretch of time.
  */
 export function LanesPanel({ spans, domain, selectedEventId, onSelectEvent }: LanesPanelProps) {
   const [hover, setHover] = useState<{ spanKey: string; text: string } | null>(null);
@@ -37,7 +40,7 @@ export function LanesPanel({ spans, domain, selectedEventId, onSelectEvent }: La
         </div>
       </div>
       {LANE_ORDER.filter((k) => spans.some((s) => s.kind === k)).map((kind) => (
-        <div key={kind} className="lane-group">
+        <div key={kind} className={`lane-group${kind === "review" ? " is-review" : ""}`}>
           <div className="lane-group-title">{LANE_TITLES[kind]}</div>
           {spans
             .filter((s) => s.kind === kind)
@@ -61,6 +64,7 @@ export function LanesPanel({ spans, domain, selectedEventId, onSelectEvent }: La
 
 function spanSummary(s: TimelineSpan): string {
   const first = formatMoment(s.start, s.start_precision);
+  if (s.basis === "marks") return `${s.count} held for review`;
   if (s.basis === "stated_period") {
     return s.end_stated && s.end
       ? `${first} → ${formatMoment(s.end, s.end_precision)}`
@@ -92,6 +96,7 @@ function LaneRow({
   const left = domainPercent(span.start, domain);
   const openEnd = span.basis === "stated_period" && !span.end_stated;
   const right = openEnd ? 100 : span.end ? domainPercent(span.end, domain) : left;
+  const marksOnly = span.basis === "marks";
   const status = span.status && !["confirmed/active", "completed", "in-progress"].includes(span.status);
   const summary = spanSummary(span);
   return (
@@ -105,21 +110,23 @@ function LaneRow({
         {ticks.map((t) => (
           <span key={t.at} className="lane-gridline" style={{ left: `${t.at}%` }} />
         ))}
-        <span
-          className={`lane-bar${openEnd ? " is-open" : ""}`}
-          style={{ left: `${left}%`, width: `${Math.max(right - left, 0)}%` }}
-        />
+        {!marksOnly && (
+          <span
+            className={`lane-bar${openEnd ? " is-open" : ""}`}
+            style={{ left: `${left}%`, width: `${Math.max(right - left, 0)}%` }}
+          />
+        )}
         {span.marks.map((m) => {
           const text = `${formatMoment(m.time, m.time_precision)}`;
           return (
             <button
               key={m.event_id}
               type="button"
-              className={`lane-mark${m.event_id === selectedEventId ? " is-selected" : ""}${
+              className={`lane-mark${marksOnly ? " is-review" : ""}${m.event_id === selectedEventId ? " is-selected" : ""}${
                 m.time_precision === "datetime" || m.time_precision === "local_datetime" ? "" : " is-hollow"
               }`}
               style={{ left: `${domainPercent(m.time, domain)}%` }}
-              aria-label={`${span.label}, ${text}`}
+              aria-label={`${span.label}${marksOnly ? " (awaiting review)" : ""}, ${text}`}
               onMouseEnter={() => onHover(text)}
               onMouseLeave={() => onHover(null)}
               onFocus={() => onHover(text)}

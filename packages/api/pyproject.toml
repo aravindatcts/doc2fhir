@@ -7,6 +7,7 @@ license = "Apache-2.0"
 dependencies = [
     "doc2fhir",
     "doc2fhir-contracts",
+    "doc2fhir-extract",
     "doc2fhir-fhir",
     "fastapi>=0.115,<1",
     "python-multipart>=0.0.12,<1",

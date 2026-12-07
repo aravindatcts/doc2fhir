@@ -162,6 +162,17 @@ export interface TimelineCitation {
   bboxes: number[][];
 }
 
+export interface ReferenceRange {
+  low: number | null;
+  high: number | null;
+  unit: string | null;
+  text: string | null; // as printed ("Ref 0.5-2.2")
+}
+
+/** high/low/abnormal. basis "printed": the report prints the flag; "range": outside the printed range (computed). */
+export type TimelineFlag = "high" | "low" | "abnormal";
+export type FlagBasis = "printed" | "range";
+
 export interface TimelineEvent {
   id: string; // "Observation/d2f-…"
   resource_type: string;
@@ -170,7 +181,12 @@ export interface TimelineEvent {
   code: { system: string | null; code: string | null; display: string | null } | null;
   value: number | string | null;
   unit: string | null;
+  unit_code?: string | null;
   status: string | null;
+  interpretation?: string | null; // printed flag as written (H, L, HH…)
+  reference_range?: ReferenceRange | null;
+  flag?: TimelineFlag | null;
+  flag_basis?: FlagBasis | null;
   time: string | null; // as written; see time_precision
   end: string | null;
   time_precision: TimePrecision | null;
@@ -191,22 +207,41 @@ export interface SupersededTimelineEvent extends TimelineEvent {
   reason: string;
 }
 
+/** A finding held back for review (needs_review): not FHIR, listed with its reason. */
+export interface ReviewTimelineEvent extends TimelineEvent {
+  reason: string;
+}
+
 export interface TimelineDay {
   date: string; // YYYY-MM-DD, or YYYY-MM / YYYY when the source gives no finer date
   precision: "year" | "month" | "date";
   events: TimelineEvent[];
 }
 
+export interface SeriesPoint {
+  time: string;
+  time_precision: TimePrecision;
+  value: number;
+  event_id: string;
+  flag?: TimelineFlag | null;
+  flag_basis?: FlagBasis | null;
+  /** set when the value was converted into the series unit */
+  original_value?: number | null;
+  original_unit?: string | null;
+}
+
 export interface TimelineSeries {
   key: string; // "system|code"
   label: string;
   unit: string | null;
-  points: { time: string; time_precision: TimePrecision; value: number; event_id: string }[];
+  points: SeriesPoint[];
+  reference_range?: ReferenceRange | null;
+  converted_from?: string[];
 }
 
 export interface TimelineSpan {
   key: string;
-  kind: "condition" | "medication" | "location";
+  kind: "condition" | "medication" | "location" | "review";
   label: string;
   code: { system: string | null; code: string | null; display: string | null } | null;
   status: string | null;
@@ -216,7 +251,7 @@ export interface TimelineSpan {
   end_precision: TimePrecision | null;
   /** true only when the source states the end (a location stay); mention spans end at the last mention */
   end_stated: boolean;
-  basis: "mentions" | "stated_period";
+  basis: "mentions" | "stated_period" | "marks"; // marks: points only, no bar (review items)
   count: number;
   marks: { time: string; time_precision: TimePrecision; event_id: string }[];
   pages: number[];
@@ -239,6 +274,8 @@ export interface TimelineResponse {
       resources: number;
       truncated: boolean;
       error: string | null;
+      fetched_at?: string | null;
+      cached?: boolean;
     };
   };
   range: { start: string | null; end: string | null };
@@ -246,6 +283,44 @@ export interface TimelineResponse {
   series: TimelineSeries[];
   undated: UndatedTimelineEvent[];
   superseded: SupersededTimelineEvent[];
+  review?: ReviewTimelineEvent[];
   spans: TimelineSpan[];
   issues: TimelineIssue[];
+  runs?: RunRef[];
+}
+
+export interface RunRef {
+  run_id: string;
+  filename: string | null;
+  document_id: string | null;
+  created_at: string | null;
+}
+
+// --- clinical-course summary (GET/POST /api/runs/{run_id}/summary; decision 0008) ------------------------
+
+export type SummaryStatus =
+  | "ok"
+  | "no_grounded_sentences"
+  | "model_error"
+  | "model_output_not_parsed"
+  | "no_events";
+
+export interface SummarySentence {
+  text: string;
+  event_ids: string[];
+  accepted: boolean;
+  reasons: string[];
+}
+
+export interface ClinicalSummary {
+  run_id: string;
+  status: SummaryStatus;
+  model: string | null;
+  generated_at: string;
+  sentences: SummarySentence[];
+  accepted: number;
+  rejected: number;
+  events_in_prompt: number;
+  error: string | null;
+  notice: string;
 }

@@ -5,6 +5,7 @@ import {
   categoryCounts,
   eventMatches,
   filterDays,
+  flagText,
   formatDayHeading,
   formatEventTime,
   formatMoment,
@@ -19,12 +20,15 @@ import {
   type TimelineFilter,
 } from "../lib/timeline";
 import type {
+  ClinicalSummary,
+  ReviewTimelineEvent,
   SupersededTimelineEvent,
   TimelineCategory,
   TimelineEvent,
   TimelineResponse,
   UndatedTimelineEvent,
 } from "../types/contracts";
+import { ClinicalCoursePanel } from "./ClinicalCoursePanel";
 import { LanesPanel } from "./LanesPanel";
 import { TrendTile } from "./TrendTile";
 
@@ -36,7 +40,22 @@ interface TimelinePaneProps {
   documentId: string | null;
   selectedEventId: string | null;
   onSelectEvent: (event: TimelineEvent) => void;
+  /** Rebuild the timeline, re-reading the FHIR server (bypasses the server cache). */
   onRefresh: () => void;
+  /** "run": this document only; "patient": every completed run for the patient (each document once). */
+  scope?: TimelineScope;
+  /** Offered only when the run has a patient id. */
+  onScopeChange?: (scope: TimelineScope) => void;
+  summary?: SummaryState;
+  onGenerateSummary?: () => void;
+}
+
+export type TimelineScope = "run" | "patient";
+
+export interface SummaryState {
+  summary: ClinicalSummary | null;
+  loading: boolean;
+  error: string | null;
 }
 
 const TREND_LIMIT = 8;
@@ -52,12 +71,32 @@ const SERVER_STATUS_TEXT: Record<string, string> = {
 const REASON_TEXT: Record<string, string> = {
   no_time_in_source: "No date or time in the source",
   same_document_not_in_this_run: "From an earlier extraction of this PDF; not in this run",
+  concept_not_in_catalog: "Not in the terminology catalog, so not coded",
+  llm_only: "Found by the language model only; not confirmed by the rules",
+  dose_not_stated: "No dose stated",
+  no_time: "No date or time in the source",
 };
 
-function reasonText(reason: string): string {
-  if (reason.startsWith("unsupported_resource_type:"))
-    return `Unsupported resource type (${reason.split(":")[1]})`;
-  return REASON_TEXT[reason] ?? reason;
+const REASON_PREFIX_TEXT: Record<string, string> = {
+  unsupported_resource_type: "Unsupported resource type",
+  medication_not_administered: "Not documented as given",
+  procedure_not_performed: "Not documented as performed",
+  status_not_in_source: "Status not stated in the sentence",
+  channel_conflict: "The rules and the language model disagree",
+};
+
+/** Plain words for a reason code; the code itself is kept (after the words) so it can be looked up. */
+export function reasonText(reason: string): string {
+  return reason
+    .split(";")
+    .map((part) => {
+      const r = part.trim();
+      if (REASON_TEXT[r]) return REASON_TEXT[r];
+      const i = r.indexOf(":");
+      if (i > 0 && REASON_PREFIX_TEXT[r.slice(0, i)]) return `${REASON_PREFIX_TEXT[r.slice(0, i)]} (${r.slice(i + 1)})`;
+      return r;
+    })
+    .join("; ");
 }
 
 export function TimelinePane({
@@ -68,6 +107,10 @@ export function TimelinePane({
   selectedEventId,
   onSelectEvent,
   onRefresh,
+  scope = "run",
+  onScopeChange,
+  summary,
+  onGenerateSummary,
 }: TimelinePaneProps) {
   const [categories, setCategories] = useState<Set<TimelineCategory>>(() => new Set(CATEGORY_ORDER));
   const [query, setQuery] = useState("");
@@ -75,6 +118,7 @@ export function TimelinePane({
   const [showTrends, setShowTrends] = useState(true);
   const [allTrends, setAllTrends] = useState(false);
   const [showLanes, setShowLanes] = useState(true);
+  const [showCourse, setShowCourse] = useState(true);
   const filter: TimelineFilter = useMemo(() => ({ categories, query, source }), [categories, query, source]);
 
   const counts = useMemo(() => (timeline ? categoryCounts(timeline) : new Map()), [timeline]);
@@ -83,12 +127,21 @@ export function TimelinePane({
     () => (timeline ? timeline.undated.filter((e) => eventMatches(e, filter)) : []),
     [timeline, filter],
   );
+  const review = useMemo(
+    () => (timeline ? (timeline.review ?? []).filter((e) => eventMatches(e, filter)) : []),
+    [timeline, filter],
+  );
   const domain = useMemo(() => (timeline ? timelineDomain(timeline) : null), [timeline]);
   const byId = useMemo(
     () =>
       new Map(
         (timeline
-          ? [...timeline.days.flatMap((d) => d.events), ...timeline.undated, ...timeline.superseded]
+          ? [
+              ...timeline.days.flatMap((d) => d.events),
+              ...timeline.undated,
+              ...timeline.superseded,
+              ...(timeline.review ?? []),
+            ]
           : []
         ).map((e) => [e.id, e] as const),
       ),
@@ -114,7 +167,33 @@ export function TimelinePane({
     <section className="pane timeline-pane" aria-label="Patient timeline" data-testid="timeline-pane">
       <div className="pane-header">
         <span className="pane-title">Patient Timeline</span>
-        <button type="button" className="secondary-btn small-btn" onClick={onRefresh} disabled={loading}>
+        {onScopeChange && (
+          <div className="scope-switch" role="group" aria-label="Timeline scope">
+            <button
+              type="button"
+              className={`chip${scope === "run" ? " is-on" : ""}`}
+              aria-pressed={scope === "run"}
+              onClick={() => onScopeChange("run")}
+            >
+              This document
+            </button>
+            <button
+              type="button"
+              className={`chip${scope === "patient" ? " is-on" : ""}`}
+              aria-pressed={scope === "patient"}
+              onClick={() => onScopeChange("patient")}
+            >
+              All documents for patient
+            </button>
+          </div>
+        )}
+        <button
+          type="button"
+          className="secondary-btn small-btn"
+          onClick={onRefresh}
+          disabled={loading}
+          title="Rebuild the timeline and re-read the FHIR server"
+        >
           {loading ? "Loading…" : "Refresh"}
         </button>
       </div>
@@ -129,7 +208,36 @@ export function TimelinePane({
 
         {timeline && (
           <>
-            <TimelineHeader timeline={timeline} />
+            <TimelineHeader timeline={timeline} scope={scope} />
+
+            {summary && onGenerateSummary && (
+              <div className="timeline-section">
+                <button
+                  type="button"
+                  className="section-toggle"
+                  aria-expanded={showCourse}
+                  onClick={() => setShowCourse((s) => !s)}
+                >
+                  {showCourse ? "▾" : "▸"} Clinical course
+                </button>
+                {showCourse &&
+                  (scope === "run" ? (
+                    <ClinicalCoursePanel
+                      summary={summary.summary}
+                      loading={summary.loading}
+                      error={summary.error}
+                      eventsById={byId}
+                      selectedEventId={selectedEventId}
+                      onSelectEvent={onSelectEvent}
+                      onGenerate={onGenerateSummary}
+                    />
+                  ) : (
+                    <p className="muted set-aside-note">
+                      The clinical course is written per document. Switch to “This document” to see it.
+                    </p>
+                  ))}
+              </div>
+            )}
 
             {timeline.series.length > 0 && domain && (
               <div className="timeline-section">
@@ -242,6 +350,19 @@ export function TimelinePane({
                 {...rowProps}
               />
             )}
+            {review.length > 0 && (
+              <SetAside
+                title={`Awaiting review (${review.length})`}
+                note={
+                  "Found in the document but held back: these are not FHIR and are not on a day, in a trend " +
+                  "or in a lane bar. Each shows why it was held."
+                }
+                events={review}
+                testId="timeline-review"
+                warn
+                {...rowProps}
+              />
+            )}
             {timeline.superseded.length > 0 && (
               <SetAside
                 title={`Superseded on the FHIR server (${timeline.superseded.length})`}
@@ -275,9 +396,17 @@ export function TimelinePane({
   );
 }
 
-function TimelineHeader({ timeline }: { timeline: TimelineResponse }) {
+function readAt(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function TimelineHeader({ timeline, scope }: { timeline: TimelineResponse; scope: TimelineScope }) {
   const p = timeline.patient;
   const server = timeline.sources.fhir_server;
+  const runs = timeline.runs ?? [];
+  const at = readAt(server.fetched_at);
   return (
     <div className="timeline-header" data-testid="timeline-header">
       <div className="timeline-patient">
@@ -293,7 +422,10 @@ function TimelineHeader({ timeline }: { timeline: TimelineResponse }) {
         </div>
       )}
       <div className="source-row">
-        <span className="badge">This run · {timeline.sources.run.resources} resources</span>
+        <span className="badge" title={runs.map((r) => r.filename ?? r.run_id).join(", ") || undefined}>
+          {scope === "patient" ? `${runs.length} ${runs.length === 1 ? "document" : "documents"}` : "This run"} ·{" "}
+          {timeline.sources.run.resources} resources
+        </span>
         <span
           className={`badge ${server.status === "unavailable" ? "badge-warn" : ""}`}
           title={server.error ?? server.base_url ?? undefined}
@@ -301,6 +433,7 @@ function TimelineHeader({ timeline }: { timeline: TimelineResponse }) {
         >
           FHIR server · {SERVER_STATUS_TEXT[server.status] ?? server.status}
           {server.status === "ok" && ` · ${server.resources} resources`}
+          {server.status === "ok" && at && (server.cached ? ` · cached, read ${at}` : ` · read ${at}`)}
         </span>
         {server.truncated && <span className="badge badge-warn">server results truncated</span>}
       </div>
@@ -357,6 +490,7 @@ function EventRow({
   const pages = groupPages(group, documentId);
   const status = event.status && event.status !== "final" ? event.status : null;
   const mentions = group.events.length;
+  const flag = flagText(event.flag, event.flag_basis, event.reference_range);
   return (
     <li
       ref={ref}
@@ -376,6 +510,16 @@ function EventRow({
         <span className="badge badge-kind">{event.category}</span>
         <span className="event-label">{event.label}</span>
         {value && <span className="event-value">{value}</span>}
+        {flag && (
+          <span
+            className={`event-flag flag-${event.flag}${event.flag_basis === "range" ? " is-computed" : ""}`}
+            title={flag.title}
+            data-testid="event-flag"
+          >
+            {flag.short}
+            {event.flag_basis === "range" && <span className="visually-hidden"> (outside printed range)</span>}
+          </span>
+        )}
         {status && <span className="event-status">{status}</span>}
         <span className="event-badges">
           {mentions > 1 && (
@@ -430,6 +574,18 @@ function EventDetail({ group, documentId }: { group: EventGroup; documentId: str
           </dd>
         </>
       )}
+      {(event.reference_range || event.interpretation) && (
+        <>
+          <dt>Range</dt>
+          <dd>
+            {event.reference_range?.text ?? "—"}
+            {event.interpretation && <span className="muted"> · printed flag “{event.interpretation}”</span>}
+            {event.flag_basis === "range" && (
+              <div className="muted">Flag computed: the value is outside the range printed for this test.</div>
+            )}
+          </dd>
+        </>
+      )}
       <dt>{group.events.length > 1 ? "Resources" : "Resource"}</dt>
       <dd>
         {group.events.map((e) => (
@@ -477,7 +633,7 @@ function SetAside({
 }: RowProps & {
   title: string;
   note: string;
-  events: (UndatedTimelineEvent | SupersededTimelineEvent)[];
+  events: (UndatedTimelineEvent | SupersededTimelineEvent | ReviewTimelineEvent)[];
   testId: string;
   defaultOpen?: boolean;
   warn?: boolean;

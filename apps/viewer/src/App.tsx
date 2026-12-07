@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fetchRun, fetchTimeline, listRuns, POLL_INTERVAL_MS, startRun, uploadPdf } from "./api/client";
+import {
+  createSummary,
+  fetchPatientTimeline,
+  fetchRun,
+  fetchSummary,
+  fetchTimeline,
+  listRuns,
+  POLL_INTERVAL_MS,
+  startRun,
+  uploadPdf,
+} from "./api/client";
 import { Dashboard } from "./components/Dashboard";
 import { ExtractedPane } from "./components/ExtractedPane";
 import { FhirPane } from "./components/FhirPane";
 import { PdfPane } from "./components/PdfPane";
-import { TimelinePane } from "./components/TimelinePane";
+import { TimelinePane, type SummaryState, type TimelineScope } from "./components/TimelinePane";
 import { TopBar, type WorkspaceView } from "./components/TopBar";
 import {
   bundleResources,
@@ -66,6 +76,11 @@ export function App() {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [eventHighlights, setEventHighlights] = useState<PdfHighlight[]>([]);
   const timelineRunRef = useRef<string | null>(null);
+  const timelineRequestRef = useRef(0);
+  const [timelineScope, setTimelineScope] = useState<TimelineScope>("run");
+  // The patient of the open run (from its own timeline), for the "all documents for patient" scope.
+  const [timelinePatientId, setTimelinePatientId] = useState<string | null>(null);
+  const [summary, setSummary] = useState<SummaryState>({ summary: null, loading: false, error: null });
 
   const refreshRuns = useCallback(async () => {
     try {
@@ -88,6 +103,9 @@ export function App() {
     setTimelineError(null);
     setSelectedEventId(null);
     setEventHighlights([]);
+    setTimelineScope("run");
+    setTimelinePatientId(null);
+    setSummary({ summary: null, loading: false, error: null });
     timelineRunRef.current = null;
     try {
       const full = await fetchRun(runId);
@@ -135,28 +153,74 @@ export function App() {
     };
   }, [openRun?.run_id, openRun?.status]);
 
-  const loadTimeline = useCallback(async (runId: string) => {
-    timelineRunRef.current = runId;
-    setTimelineLoading(true);
-    setTimelineError(null);
-    try {
-      const data = await fetchTimeline(runId);
-      if (timelineRunRef.current === runId) setTimeline(data);
-    } catch (err: unknown) {
-      if (timelineRunRef.current === runId) {
-        setTimelineError(err instanceof Error ? err.message : "Failed to load the timeline");
+  /** Load the run's timeline, or (patientId given) the patient's timeline across runs. Only the latest
+   * request may update the pane. refresh: re-read the FHIR server instead of using the API's cache. */
+  const loadTimeline = useCallback(
+    async (runId: string, opts: { refresh?: boolean; patientId?: string | null } = {}) => {
+      timelineRunRef.current = runId;
+      const req = ++timelineRequestRef.current;
+      const current = () => timelineRequestRef.current === req && timelineRunRef.current === runId;
+      setTimelineLoading(true);
+      setTimelineError(null);
+      try {
+        const data = opts.patientId
+          ? await fetchPatientTimeline(opts.patientId, { refresh: opts.refresh })
+          : await fetchTimeline(runId, { refresh: opts.refresh });
+        if (current()) {
+          setTimeline(data);
+          if (!opts.patientId) setTimelinePatientId(data.patient?.id ?? null);
+        }
+      } catch (err: unknown) {
+        if (current()) setTimelineError(err instanceof Error ? err.message : "Failed to load the timeline");
+      } finally {
+        if (current()) setTimelineLoading(false);
       }
-    } finally {
-      if (timelineRunRef.current === runId) setTimelineLoading(false);
+    },
+    [],
+  );
+
+  const loadSummary = useCallback(async (runId: string) => {
+    try {
+      const found = await fetchSummary(runId);
+      if (timelineRunRef.current === runId) setSummary((s) => ({ ...s, summary: found, error: null }));
+    } catch (err: unknown) {
+      if (timelineRunRef.current === runId)
+        setSummary((s) => ({ ...s, error: err instanceof Error ? err.message : "Failed to load the summary" }));
     }
   }, []);
+
+  const handleGenerateSummary = async () => {
+    if (!openRun) return;
+    const runId = openRun.run_id;
+    setSummary((s) => ({ ...s, loading: true, error: null }));
+    try {
+      const made = await createSummary(runId);
+      if (timelineRunRef.current === runId) setSummary({ summary: made, loading: false, error: null });
+    } catch (err: unknown) {
+      if (timelineRunRef.current === runId)
+        setSummary((s) => ({
+          ...s,
+          loading: false,
+          error: err instanceof Error ? err.message : "Failed to write the summary",
+        }));
+    }
+  };
+
+  const handleScopeChange = (next: TimelineScope) => {
+    if (!openRun || next === timelineScope) return;
+    setTimelineScope(next);
+    setSelectedEventId(null);
+    setEventHighlights([]);
+    void loadTimeline(openRun.run_id, { patientId: next === "patient" ? timelinePatientId : null });
+  };
 
   // Load the timeline the first time the Timeline view is shown for a completed run.
   useEffect(() => {
     if (view !== "timeline" || !openRun || openRun.status !== "completed") return;
     if (timelineRunRef.current === openRun.run_id) return;
     void loadTimeline(openRun.run_id);
-  }, [view, openRun?.run_id, openRun?.status, loadTimeline]);
+    void loadSummary(openRun.run_id);
+  }, [view, openRun?.run_id, openRun?.status, loadTimeline, loadSummary]);
 
   const handleViewChange = (next: WorkspaceView) => {
     setView(next);
@@ -392,7 +456,9 @@ export function App() {
             const hit = findings.find((f) => f.finding_id === fid);
             if (hit) setSelectedFindings([hit]);
             if (view === "timeline" && timeline) {
-              const ev = timeline.days.flatMap((d) => d.events).find((e) => e.finding_id === fid);
+              const ev = [...timeline.days.flatMap((d) => d.events), ...(timeline.review ?? [])].find(
+                (e) => e.finding_id === fid,
+              );
               if (ev) setSelectedEventId(ev.id);
             }
           }}
@@ -405,7 +471,16 @@ export function App() {
             documentId={documentId}
             selectedEventId={selectedEventId}
             onSelectEvent={handleSelectEvent}
-            onRefresh={() => void loadTimeline(openRun.run_id)}
+            onRefresh={() =>
+              void loadTimeline(openRun.run_id, {
+                refresh: true,
+                patientId: timelineScope === "patient" ? timelinePatientId : null,
+              })
+            }
+            scope={timelineScope}
+            onScopeChange={timelinePatientId ? handleScopeChange : undefined}
+            summary={summary}
+            onGenerateSummary={() => void handleGenerateSummary()}
           />
         ) : (
           <ExtractedPane

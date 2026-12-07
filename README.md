@@ -32,6 +32,12 @@ PDF ──► doc2fhir-extract ──► findings.json ──► doc2fhir-fhir �
    Provenance for each. See [docs/decisions/0007](docs/decisions/0007-medications-procedures-encounters.md).
 4. **Validate and load:** each resource is checked with the server's `$validate`. Failures are held back,
    along with anything that depends on them, and the rest loads. Everything ends up in `conversion-report.json`.
+5. **Timeline and clinical course (viewer):** `doc2fhir-api` builds a patient timeline from the run's bundle and
+   the FHIR server (read only). It shows printed lab flags and reference ranges, exact unit conversions with
+   the original value kept, a separate "Awaiting review" list, and one timeline across all of a patient's
+   documents. A model can write a short clinical course from the timeline events. Every sentence must cite its
+   events and is checked; sentences that fail are rejected with a reason. See
+   [docs/decisions/0008](docs/decisions/0008-clinical-course-summary.md).
 
 ## Citations: going from a FHIR resource back to the page
 
@@ -122,7 +128,7 @@ GET /Observation?_tag:not=https://doc2fhir.local/fhir/CodeSystem/effective-time-
 | `packages/contracts` | `doc2fhir-contracts`: data shapes for `findings.json`, `conversion-report.json`, and `answer-key.json` |
 | `packages/extract` | `doc2fhir-extract`: PDF reading, rules and LLM channels, grounding, reconciliation |
 | `packages/fhir` | `doc2fhir-fhir`: mapper, citations, validation, loading, report |
-| `packages/api` | `doc2fhir-api`: local viewer API (upload, background runs, patient timeline) |
+| `packages/api` | `doc2fhir-api`: local viewer API (upload, background runs, patient timeline, clinical-course summary) |
 | `packages/bench` | `doc2fhir-bench`: record model runs, score them against `answer-key.json`, write the report |
 | `scripts/` | Dev/test scripts (`make_chart.py`, `make_samples.py`) for generating synthetic PDFs + answer keys |
 | `contracts/` | JSON Schemas generated from the contracts (checked in CI) |

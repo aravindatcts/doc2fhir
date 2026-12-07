@@ -20,6 +20,13 @@ Status: accepted (2026-12-05)
 | Procedure not stated as performed (planned, ordered, canceled…) | `needs_review` (`procedure_not_performed:<status>`), not converted |
 | Location stay whose end is not stated | Encounter `location.period` has no end; shown as "end not stated". Never taken from the next move |
 | Encounter without a stated discharge | Encounter `status` is `unknown`, `period.end` is not set |
+| Lab row with a printed flag or range ("Lactate 4.6 mmol/L H Ref 0.5-2.2") | Kept as printed: `Observation.interpretation` (H, L, HH, LL, A) and `referenceRange` in the result's unit, with the range text. A lone letter counts as a flag only right before "Ref" or at the end of the line |
+| Value outside the printed range but with no printed flag | Timeline flags it `flag_basis: "range"`, shown as computed ("outside printed range"), never as a printed flag. Only against a range printed for the same test and unit; the FHIR resource is unchanged |
+| Lab report prints different ranges for one test | The series keeps no band; issue `reference_ranges_differ` |
+| One trend written in different units | Converted only when the conversion is exact (°F↔°C, lb↔kg, g↔kg), into the unit most values use; each point keeps the value and unit as written; issue `units_converted`. Any other mix stays as separate series (`mixed_units_split`) |
+| Finding held for review | Not FHIR. The timeline lists it apart ("Awaiting review") with its reason, and as marks in a review lane; never on a day, in a trend or in a lane bar |
+| The same PDF extracted in several runs (patient timeline) | Each document counts once, from its latest run; issue `earlier_run_of_same_document_skipped` |
+| Clinical-course sentence whose numbers, times, dates or named concepts are not in its cited events | Rejected with a reason, shown only as rejected. See decision 0008 |
 
 Every skipped, held-back or failed item appears in `conversion-report.json` with a reason. All validation
 messages are kept, including warnings and information.

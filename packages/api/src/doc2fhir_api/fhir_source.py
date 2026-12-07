@@ -7,7 +7,13 @@ are reported, not merged (decision 0003): the same MRN under another id may be a
 
 from __future__ import annotations
 
+import threading
+import time
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from datetime import UTC, datetime
+from typing import Any
 
 import httpx
 from doc2fhir_fhir.citations import ID_MRN
@@ -18,6 +24,7 @@ from doc2fhir_api.timeline import SERVER_TYPES, ServerSnapshot, TimelineIssue, T
 DEFAULT_TIMEOUT_S = 10.0
 DEFAULT_MAX_PER_TYPE = 1000
 PAGE_SIZE = "200"
+MAX_PARALLEL = 5  # concurrent searches per timeline (one per resource type)
 
 
 def fetch_patient_resources(
@@ -55,10 +62,16 @@ def fetch_patient_resources(
 
             resources = []
             truncated = False
-            for rtype in types:
-                found, cut = client.search(
+
+            def one(rtype: str) -> tuple[list[dict[str, Any]], bool]:
+                return client.search(
                     rtype, {"patient": patient.id, "_count": PAGE_SIZE}, max_resources=max_per_type
                 )
+
+            # the types are searched in parallel; results keep the type order, so the output is the same
+            with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+                results = list(pool.map(one, types))
+            for rtype, (found, cut) in zip(types, results, strict=True):
                 resources.extend(found)
                 if cut:
                     truncated = True
@@ -77,6 +90,7 @@ def fetch_patient_resources(
                 resources=resources,
                 truncated=truncated,
                 issues=issues,
+                fetched_at=_now(),
             )
     except (httpx.HTTPError, FhirServerError) as exc:
         return ServerSnapshot(
@@ -91,3 +105,38 @@ def fetch_patient_resources(
                 ),
             ],
         )
+
+
+def _now() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class ServerCache:
+    """Short-lived cache of server reads per (server, patient), so switching views does not re-read the
+    server. `refresh=True` reads again. Only successful reads are kept."""
+
+    def __init__(self, ttl_s: float = 60.0) -> None:
+        self.ttl_s = ttl_s
+        self._lock = threading.Lock()
+        self._items: dict[tuple[str, str], tuple[float, ServerSnapshot]] = {}
+
+    def get_or_fetch(
+        self,
+        base_url: str,
+        patient: TimelinePatient,
+        *,
+        refresh: bool = False,
+        transport: httpx.BaseTransport | None = None,
+    ) -> ServerSnapshot:
+        key = (base_url.rstrip("/"), patient.id)
+        now = time.monotonic()
+        if not refresh and self.ttl_s > 0:
+            with self._lock:
+                hit = self._items.get(key)
+            if hit and now - hit[0] < self.ttl_s:
+                return replace(hit[1], cached=True)
+        snap = fetch_patient_resources(base_url, patient, transport=transport)
+        if snap.status == "ok":
+            with self._lock:
+                self._items[key] = (now, snap)
+        return snap

@@ -404,7 +404,42 @@ def _observation(
         res["valueQuantity"] = qty
         if f.unit and f.unit_ucum and f.unit != f.unit_ucum:
             res["extension"].append({"url": cz.EXT_ORIGINAL_UNIT, "valueString": f.unit})
+        _printed_interpretation(res, f, qty)
     return res
+
+
+# Abnormal flags as printed on a lab report -> v3 ObservationInterpretation. Only printed flags are used:
+# nothing is computed from catalog ranges.
+INTERPRETATION = {
+    "H": ("H", "High"),
+    "L": ("L", "Low"),
+    "HH": ("HH", "Critical high"),
+    "LL": ("LL", "Critical low"),
+    "A": ("A", "Abnormal"),
+}
+OBS_INTERPRETATION = "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation"
+
+
+def _printed_interpretation(res: dict[str, Any], f: Finding, qty: dict[str, Any]) -> None:
+    """Observation.interpretation and .referenceRange, only from what the report prints next to the result.
+    The printed range is in the result's own unit (same row)."""
+    flag = f.attributes.get("interpretation")
+    if flag in INTERPRETATION:
+        code, display = INTERPRETATION[flag]
+        res["interpretation"] = [
+            {"coding": [{"system": OBS_INTERPRETATION, "code": code, "display": display}], "text": flag}
+        ]
+    rng = f.attributes.get("reference_range")
+    if rng and "-" in rng:
+        lo, _, hi = rng.partition("-")
+        bound = {k: v for k, v in qty.items() if k != "value"}
+        res["referenceRange"] = [
+            {
+                "low": {**bound, "value": float(lo)},
+                "high": {**bound, "value": float(hi)},
+                "text": f.attributes.get("reference_range_text", rng),
+            }
+        ]
 
 
 def _condition(

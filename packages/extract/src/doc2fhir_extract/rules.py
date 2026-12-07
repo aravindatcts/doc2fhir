@@ -327,6 +327,7 @@ def extract_page(
                 if any(s < fe and e > fs for fs, fe, _ in line_findings):
                     continue  # overlaps a longer/earlier match
                 unit = m["unit"]
+                printed = _printed_result_flags(line, m.end()) if unit else {}
                 if unit is None and next_line is not None and not line.text[m.end() :].strip():
                     # "Potassium 4.8" at the end of a line, "mmol/L" at the start of the next one.
                     wm = _WRAPPED_UNIT.match(next_line.text)
@@ -357,7 +358,7 @@ def extract_page(
                     citation=cit,
                     status=status,
                     reason=reason,
-                    attributes=_time_attributes(lt),
+                    attributes={**_time_attributes(lt), **printed},
                 )
                 flags = _context_flags(page, line, s, e, m.end()) + _time_flags(lt)
                 line_findings.append((s, e, _flag(f, flags)))
@@ -397,6 +398,31 @@ def extract_page(
 
     findings.extend(_encounter_events(document_id=document_id, page=page))
     return findings, issues
+
+
+# What a lab report prints after a result: an abnormal flag and/or the reference range,
+# "Lactate 4.6 mmol/L H Ref 0.5-2.2". A lone flag counts only at the end of the line or before "Ref".
+_RESULT_TAIL = re.compile(
+    r"[ \t]*(?:(?P<flag>HH|LL|H|L|A)(?=[ \t]+Ref|[ \t]*$|[ \t]*\r))?[ \t]*"
+    r"(?P<ref>Ref(?:erence)?(?:[ \t]+range)?[ \t]*:?[ \t]*(?P<lo>\d+(?:\.\d+)?)[ \t]*[-\u2013][ \t]*"
+    r"(?P<hi>\d+(?:\.\d+)?))?"
+)
+
+
+def _printed_result_flags(line: _Line, after: int) -> dict[str, str]:
+    """The flag and reference range printed with a result, as written, with their page offsets."""
+    m = _RESULT_TAIL.match(line.text, after)
+    out: dict[str, str] = {}
+    if m is None:
+        return out
+    if m["flag"]:
+        out["interpretation"] = m["flag"]
+        out["interpretation_chars"] = f"{line.start + m.start('flag')}-{line.start + m.end('flag')}"
+    if m["ref"]:
+        out["reference_range"] = f"{m['lo']}-{m['hi']}"
+        out["reference_range_text"] = m["ref"]
+        out["reference_range_chars"] = f"{line.start + m.start('ref')}-{line.start + m.end('ref')}"
+    return out
 
 
 def _measurement_finding(

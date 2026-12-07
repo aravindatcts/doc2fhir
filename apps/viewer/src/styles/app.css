@@ -874,6 +874,47 @@ body,
   stroke: var(--text);
 }
 
+/* printed reference range: a quiet band, not a series color */
+.trend-band {
+  fill: #e2e8f0;
+  opacity: 0.7;
+}
+
+.trend-dot.is-flagged {
+  fill: var(--text);
+}
+
+.trend-flag,
+.event-flag {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #fee2e2;
+  color: #991b1b;
+  white-space: nowrap;
+}
+
+.flag-low {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+
+.flag-abnormal {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.event-flag.is-computed,
+.trend-flag .flag-basis {
+  font-style: italic;
+}
+
+.trend-converted {
+  color: var(--muted);
+}
+
 .trend-crosshair {
   stroke: #cbd5e1;
   stroke-width: 1;
@@ -1228,6 +1269,18 @@ body,
   border-color: var(--accent);
 }
 
+.lane-group.is-review .lane-group-title {
+  color: #92400e;
+}
+
+/* review items: not FHIR, so not a filled dot; a dashed diamond */
+.lane-mark.is-review {
+  border-radius: 2px;
+  transform: rotate(45deg) scale(0.85);
+  background: #fef3c7;
+  border: 2px dashed #b45309;
+}
+
 .lane-mark.is-selected {
   box-shadow: 0 0 0 2px var(--text);
 }
@@ -1235,4 +1288,89 @@ body,
 .lane-mark:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* timeline scope, clinical course */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.scope-switch {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  margin-right: 8px;
+}
+
+.clinical-course {
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.clinical-course-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.clinical-course-meta {
+  font-size: 11px;
+}
+
+.clinical-course-notice {
+  margin: 0;
+  padding: 6px 8px;
+  border-left: 3px solid #b45309;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 12px;
+}
+
+.clinical-course-sentences {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 1.45;
+}
+
+.event-chips {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.event-chip {
+  font-size: 11px;
+  padding: 1px 6px;
+}
+
+.event-chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.clinical-course-rejected summary {
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.clinical-course-rejected ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
 }

@@ -42,6 +42,47 @@ Build an interactive web application (`apps/viewer`) backed by a local Python AP
      only. A `stated_period` span (a stay from `Encounter.location`) ends only where the source states an end; otherwise it is drawn
      open and says "end not stated". Each mention is a mark that selects its event. The day list keeps every
      mention.
+   - **Printed flags and ranges.** Lab results carry `interpretation` (the printed H/L/HH/LL/A), `reference_range`
+     (as printed, in the result's unit), and `flag` (`high | low | abnormal`) with `flag_basis`:
+     - `printed`: the report prints the flag.
+     - `range`: computed; the value is outside the range printed for the same test and unit.
+
+     Series carry `reference_range` (no band when the report prints different ranges: `reference_ranges_differ`),
+     and points carry `flag` / `flag_basis`. The UI shades the normal band in trend tiles and marks flagged values
+     with an icon and letter (▲ H / ▼ L). Computed flags are marked as such, never shown as printed.
+   - **Unit conversion.** A series written in different units is converted only when the conversion is exact
+     (°F↔°C, lb↔kg, g↔kg), into the majority unit:
+     - points keep `original_value` and `original_unit`;
+     - the series lists `converted_from`;
+     - issue `units_converted`.
+
+     Any other mix stays split (`mixed_units_split`).
+   - **Review.** `review`: findings held for review (`needs_review` in findings.json), with `reason`. Their id is
+     `Finding/<finding_id>`. They are listed apart ("Awaiting review") and drawn as marks only (`basis: "marks"`)
+     in `review` lane rows. They are never placed on a day, in a trend or in a lane bar.
+   - **Server read.** Resource types are read in parallel (5 at a time) and cached per server and patient for
+     60 s (`--fhir-cache-ttl`). `?refresh=true` bypasses the cache, and failed reads are never cached.
+     `sources.fhir_server` reports `fetched_at` and `cached`. The Refresh button sends `refresh=true`.
+   - `runs`: the runs (documents) the timeline was built from.
+7. **Patient timeline across documents (`GET /api/patients/{patient_id}/timeline`):** one timeline from every
+   completed run whose bundle has this Patient id.
+   - Each document (by SHA-256) counts once, from its latest run; issue `earlier_run_of_same_document_skipped`.
+   - `404` when there is no completed run for the patient. Same response shape; `run_id` is `patient:<id>`.
+   - The UI scope switch reads "This document / All documents for patient".
+8. **Clinical-course summary (`POST` / `GET /api/runs/{run_id}/summary`; decision 0008):**
+   - A model (default `medgemma2:e4b` on local Ollama; `--summary-model`, `--ollama-url`) writes sentences from
+     the run's dated timeline events only. Each sentence cites event ids.
+   - The server rejects any sentence whose times, dates, numbers or named catalog concepts are not in the events
+     it cites.
+   - The result (`ClinicalSummary`: `status`, `sentences[]` with `accepted` and `reasons`, counts, `notice`) is
+     stored as `clinical-summary.json`.
+   - Status codes:
+     - `POST`: `409` while the run is not complete or a summary is already running.
+     - `GET`: `404` until a summary has been written.
+   - The UI "Clinical course" panel shows:
+     - the notice;
+     - accepted sentences, with event chips that select the event;
+     - rejected sentences with reasons, behind a disclosure.
 
 ---
 
@@ -88,9 +129,10 @@ packages/api/
   pyproject.toml                          # doc2fhir-api workspace package (depends on doc2fhir, fastapi, uvicorn, python-multipart)
   src/doc2fhir_api/
     __init__.py
-    app.py                                # FastAPI app: POST /api/runs, GET /api/runs/{id}, GET /api/runs/{id}/pdf, GET /api/runs/{id}/timeline, GET /api/health
+    app.py                                # FastAPI app: POST /api/runs, GET /api/runs/{id}, GET /api/runs/{id}/pdf, GET /api/runs/{id}/timeline, GET /api/patients/{id}/timeline, GET/POST /api/runs/{id}/summary, GET /api/health
     timeline.py                           # patient timeline: FHIR resources -> days, events, series, undated (pure)
-    fhir_source.py                        # read-only (GET) fetch of the patient's resources from the FHIR server
+    fhir_source.py                        # read-only (GET) fetch of the patient's resources from the FHIR server (parallel, short cache)
+    summary.py                            # clinical-course summary: prompt from timeline events, sentence checks, model adapters
     cli.py                                # `doc2fhir-api` uvicorn entry point
 
 apps/viewer/

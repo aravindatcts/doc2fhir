@@ -17,20 +17,25 @@ from fastapi import FastAPI, File, HTTPException, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from doc2fhir_api.fhir_source import fetch_patient_resources
+from doc2fhir_api.fhir_source import ServerCache
 from doc2fhir_api.store import RunRecord, RunStore
+from doc2fhir_api.summary import ClinicalSummary, SummaryLLM, ollama_llm, summarize
 from doc2fhir_api.timeline import (
+    RunInput,
+    RunRef,
     ServerSnapshot,
     TimelineResponse,
     build_timeline,
     bundle_resources,
     find_patient,
+    merge_runs,
 )
 
 DEFAULT_MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50 MB
 DEFAULT_SESSIONS_DIR = Path("out") / "viewer_sessions"
 UPLOADED_MESSAGE = "Uploaded. Ready to start extraction."
 PROCESSING_MESSAGE = "Processing with LLM — file will be available in a few minutes."
+DEFAULT_SUMMARY_MODEL = "medgemma2:e4b"  # same local model as the extraction channel
 
 PdfRunner = Callable[[Path, Path], RunResult]
 
@@ -38,6 +43,13 @@ PdfRunner = Callable[[Path, Path], RunResult]
 def _default_runner(pdf_path: Path, out_dir: Path, progress: Progress | None = None) -> RunResult:
     """Always run doc2fhir with LLM enabled and offline FHIR conversion (never writes to HAPI)."""
     return run_pdf(pdf_path, out_dir=out_dir, use_llm=True, load=False, progress=progress)
+
+
+def _read_json(path: Path | None) -> dict[str, Any] | None:
+    if path is None or not path.exists():
+        return None
+    data = json.loads(path.read_text())
+    return data if isinstance(data, dict) else None
 
 
 def _summary_payload(rec: RunRecord) -> dict[str, Any]:
@@ -62,6 +74,10 @@ def create_app(
     max_upload_bytes: int = DEFAULT_MAX_UPLOAD_BYTES,
     fhir_base_url: str | None = None,
     fhir_transport: httpx.BaseTransport | None = None,
+    fhir_cache_ttl_s: float = 60.0,
+    summary_llm: SummaryLLM | None = None,
+    summary_model: str = DEFAULT_SUMMARY_MODEL,
+    ollama_url: str = "http://localhost:11434",
 ) -> FastAPI:
     """`fhir_base_url`: FHIR server read (GET only) for the patient timeline; None leaves it out."""
     app = FastAPI(title="doc2fhir Viewer API", version="0.1.0")
@@ -76,6 +92,7 @@ def create_app(
     base_dir.mkdir(parents=True, exist_ok=True)
     store = RunStore(base_dir / "runs.db")
     store.recover_orphaned_runs()
+    server_cache = ServerCache(ttl_s=fhir_cache_ttl_s)
 
     def _run_background(rec: RunRecord, session_dir: Path) -> None:
         emit = stderr_progress()
@@ -188,8 +205,11 @@ def create_app(
         return FileResponse(path=rec.pdf_path, media_type="application/pdf", filename=rec.filename)
 
     @app.get("/api/runs/{run_id}/timeline", response_model=TimelineResponse)
-    def get_timeline(run_id: str) -> TimelineResponse:
+    def get_timeline(run_id: str, refresh: bool = False) -> TimelineResponse:
         """Patient timeline for one run: its FHIR bundle combined with the FHIR server's resources."""
+        return _run_timeline(run_id, refresh)
+
+    def _run_timeline(run_id: str, refresh: bool = False) -> TimelineResponse:
         rec = store.get(run_id)
         if rec is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found.")
@@ -209,8 +229,91 @@ def create_app(
         elif patient is None:
             server = ServerSnapshot(status="not_queried", base_url=fhir_base_url.rstrip("/"))
         else:
-            server = fetch_patient_resources(fhir_base_url, patient, transport=fhir_transport)
-        return build_timeline(run_id, bundle, server)
+            server = server_cache.get_or_fetch(
+                fhir_base_url, patient, refresh=refresh, transport=fhir_transport
+            )
+        findings = _read_json(rec.findings_path)
+        timeline = build_timeline(run_id, bundle, server, findings)
+        timeline.runs = [
+            RunRef(
+                run_id=rec.run_id,
+                filename=rec.filename,
+                document_id=((findings or {}).get("source") or {}).get("document_id"),
+                created_at=rec.created_at,
+            )
+        ]
+        return timeline
+
+    @app.get("/api/patients/{patient_id}/timeline", response_model=TimelineResponse)
+    def get_patient_timeline(patient_id: str, refresh: bool = False) -> TimelineResponse:
+        """One timeline from every completed run of this patient (each document once, its latest run),
+        combined with the FHIR server's resources."""
+        inputs: list[RunInput] = []
+        for rec in store.list_all():
+            if rec.status != "completed":
+                continue
+            bundle = _read_json(rec.bundle_path)
+            if bundle is None:
+                continue
+            p = find_patient(bundle_resources(bundle))
+            if p is None or p.id != patient_id:
+                continue
+            inputs.append(
+                RunInput(rec.run_id, rec.created_at, bundle, _read_json(rec.findings_path), rec.filename)
+            )
+        if not inputs:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="No completed run for this patient."
+            )
+        bundle, findings, refs, merge_issues = merge_runs(inputs)
+        patient = find_patient(bundle_resources(bundle))
+        if fhir_base_url is None or patient is None:
+            server = ServerSnapshot(status="disabled")
+        else:
+            server = server_cache.get_or_fetch(
+                fhir_base_url, patient, refresh=refresh, transport=fhir_transport
+            )
+        timeline = build_timeline(f"patient:{patient_id}", bundle, server, findings)
+        timeline.runs = refs
+        timeline.issues = [*merge_issues, *timeline.issues]
+        return timeline
+
+    # --- clinical-course summary (model-written, checked against the timeline; decision 0008) ---------------
+    summary_running: set[str] = set()
+    summary_lock = threading.Lock()
+
+    def _summary_path(run_id: str) -> Path:
+        rec = store.get(run_id)
+        if rec is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found.")
+        return rec.pdf_path.parent / "clinical-summary.json"
+
+    @app.get("/api/runs/{run_id}/summary", response_model=ClinicalSummary)
+    def get_summary(run_id: str) -> ClinicalSummary:
+        path = _summary_path(run_id)
+        if not path.exists():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No summary yet.")
+        return ClinicalSummary.model_validate_json(path.read_text())
+
+    @app.post("/api/runs/{run_id}/summary", response_model=ClinicalSummary)
+    def create_summary(run_id: str) -> ClinicalSummary:
+        """Write the clinical course from this run's timeline with the summary model, check every sentence
+        and keep the result. Takes as long as one model call (minutes on a local model)."""
+        path = _summary_path(run_id)
+        timeline = _run_timeline(run_id)
+        with summary_lock:
+            if run_id in summary_running:
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Summary already running.")
+            summary_running.add(run_id)
+        try:
+            llm = summary_llm or ollama_llm(summary_model, ollama_url)
+            result = summarize(timeline, llm, model=summary_model)
+        finally:
+            with summary_lock:
+                summary_running.discard(run_id)
+        if result.status not in ("model_error",):
+            path.write_text(result.model_dump_json(indent=2))
+        return result
 
     return app
 

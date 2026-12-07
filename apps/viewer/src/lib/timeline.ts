@@ -1,7 +1,9 @@
 import type {
+  FlagBasis,
   TimelineCategory,
   TimelineDay,
   TimelineEvent,
+  TimelineFlag,
   TimelineResponse,
   TimelineSeries,
   TimePrecision,
@@ -183,6 +185,25 @@ export function allEvents(timeline: TimelineResponse): TimelineEvent[] {
   return [...timeline.days.flatMap((d) => d.events), ...timeline.undated, ...timeline.superseded];
 }
 
+// --- flags ------------------------------------------------------------------------------------------
+
+const FLAG_SHORT: Record<TimelineFlag, string> = { high: "▲ H", low: "▼ L", abnormal: "◆ A" };
+const FLAG_WORD: Record<TimelineFlag, string> = { high: "High", low: "Low", abnormal: "Abnormal" };
+
+/** Icon plus letter (never color alone), and a sentence saying where the flag comes from. */
+export function flagText(
+  flag: TimelineFlag | null | undefined,
+  basis: FlagBasis | null | undefined,
+  range?: { text: string | null } | null,
+): { short: string; title: string } | null {
+  if (!flag) return null;
+  const where =
+    basis === "printed"
+      ? "flag printed on the report"
+      : `outside the printed reference range${range?.text ? ` (${range.text})` : ""}; computed, not printed`;
+  return { short: FLAG_SHORT[flag], title: `${FLAG_WORD[flag]}: ${where}` };
+}
+
 // --- grouping repeated mentions ----------------------------------------------------------------------
 
 /** Mentions of one fact: the same code, value, unit, time and status, cited on one or more pages. */
@@ -232,6 +253,10 @@ export interface SparkPoint {
   time: string;
   timePrecision: TimePrecision;
   eventId: string;
+  flag: TimelineFlag | null;
+  flagBasis: FlagBasis | null;
+  originalValue: number | null;
+  originalUnit: string | null;
 }
 
 export interface SparkGeometry {
@@ -239,6 +264,8 @@ export interface SparkGeometry {
   min: number;
   max: number;
   path: string;
+  /** The printed reference range as a y band (top < bottom in SVG units), when the series has one. */
+  band: { top: number; bottom: number } | null;
 }
 
 /** Time domain of everything dated on the timeline (events, their ends, spans), shared by trends and lanes. */
@@ -298,10 +325,15 @@ export function sparkGeometry(
   const values = series.points.map((p) => p.value);
   const min = Math.min(...values);
   const max = Math.max(...values);
+  // The y scale also covers the printed range, so the normal band is always in view beside the values.
+  const rr = series.reference_range;
+  const bounds = [rr?.low, rr?.high].filter((v): v is number => typeof v === "number");
+  const lo = Math.min(min, ...bounds);
+  const hi = Math.max(max, ...bounds);
   const [t0, t1] = domain;
   const xOf = (t: number) => (t1 === t0 ? width / 2 : pad + ((t - t0) / (t1 - t0)) * (width - 2 * pad));
   const yOf = (v: number) =>
-    max === min ? height / 2 : height - pad - ((v - min) / (max - min)) * (height - 2 * pad);
+    hi === lo ? height / 2 : height - pad - ((v - lo) / (hi - lo)) * (height - 2 * pad);
   const points = series.points
     .map((p) => ({ p, t: parseWallClock(p.time) }))
     .filter((x): x is { p: TimelineSeries["points"][number]; t: number } => x.t !== null)
@@ -315,9 +347,20 @@ export function sparkGeometry(
       time: p.time,
       timePrecision: p.time_precision,
       eventId: p.event_id,
+      flag: p.flag ?? null,
+      flagBasis: p.flag_basis ?? null,
+      originalValue: p.original_value ?? null,
+      originalUnit: p.original_unit ?? null,
     }));
   const path = points.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x},${pt.y}`).join(" ");
-  return { points, min, max, path };
+  let band: SparkGeometry["band"] = null;
+  if (rr && bounds.length > 0) {
+    // an open-ended range ("<5", ">60") runs to the edge of the plot
+    const top = typeof rr.high === "number" ? yOf(rr.high) : 0;
+    const bottom = typeof rr.low === "number" ? yOf(rr.low) : height;
+    band = { top: round(Math.min(top, bottom)), bottom: round(Math.max(top, bottom)) };
+  }
+  return { points, min, max, path, band };
 }
 
 function round(n: number): number {

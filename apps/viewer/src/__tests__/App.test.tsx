@@ -259,6 +259,7 @@ describe("Timeline view", () => {
       if (url === "/api/runs") return { ok: true, json: async () => ({ runs: [COMPLETED_SUMMARY] }) };
       if (url === "/api/runs/run-123") return { ok: true, json: async () => COMPLETED_FULL };
       if (url === "/api/runs/run-123/timeline") return { ok: true, json: async () => TIMELINE };
+      if (url === "/api/runs/run-123/summary") return { ok: false, status: 404, json: async () => ({}) };
       throw new Error(`Unexpected fetch: ${url}`);
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -287,5 +288,62 @@ describe("Timeline view", () => {
     fireEvent.click(screen.getByRole("button", { name: "Timeline" }));
     expect(screen.getByTestId("timeline-pane")).toBeInTheDocument();
     expect(fetchMock.mock.calls.filter(([u]) => u === "/api/runs/run-123/timeline").length).toBe(1);
+  });
+
+  it("switches scope to the patient, refreshes past the server cache, and writes the clinical course", async () => {
+    window.history.replaceState({}, "", "/?run=run-123&view=timeline");
+    const patientTimeline = { ...TIMELINE, run_id: "patient:d2f-pat-1", days: [TIMELINE.days[1]] };
+    const written = {
+      run_id: "run-123",
+      status: "ok",
+      model: "stub",
+      generated_at: "2026-12-07T03:00:00Z",
+      sentences: [
+        { text: "Lactate was 4.2 mmol/L.", event_ids: ["Observation/d2f-f1"], accepted: true, reasons: [] },
+      ],
+      accepted: 1,
+      rejected: 0,
+      events_in_prompt: 5,
+      error: null,
+      notice: "Written by a language model from the timeline events only.",
+    };
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/runs") return { ok: true, json: async () => ({ runs: [COMPLETED_SUMMARY] }) };
+      if (url === "/api/runs/run-123") return { ok: true, json: async () => COMPLETED_FULL };
+      if (url.startsWith("/api/runs/run-123/timeline")) return { ok: true, json: async () => TIMELINE };
+      if (url.startsWith("/api/patients/d2f-pat-1/timeline"))
+        return { ok: true, json: async () => patientTimeline };
+      if (url === "/api/runs/run-123/summary" && init?.method === "POST")
+        return { ok: true, json: async () => written };
+      if (url === "/api/runs/run-123/summary") return { ok: false, status: 404, json: async () => ({}) };
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+    await screen.findByTestId("timeline-day-2026-11-09");
+
+    // the clinical course is written on request, and its event chips select events
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("clinical-course-generate"));
+    });
+    const sentences = await screen.findByTestId("clinical-course-sentences");
+    expect(sentences).toHaveTextContent("Lactate was 4.2 mmol/L.");
+    fireEvent.click(within(sentences).getByRole("button", { name: "Lactate 4.2 mmol/L" }));
+    expect(screen.getByTestId("fhir-summary")).toHaveTextContent("Observation/d2f-f1");
+
+    // Refresh re-reads the FHIR server
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    });
+    expect(fetchMock.mock.calls.map(([u]) => u)).toContain("/api/runs/run-123/timeline?refresh=true");
+
+    // all documents for the patient
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "All documents for patient" }));
+    });
+    expect(fetchMock.mock.calls.map(([u]) => u)).toContain("/api/patients/d2f-pat-1/timeline");
+    await screen.findByText(/written per document/);
+    expect(screen.queryByTestId("timeline-day-2026-11-09")).toBeNull();
   });
 });
