@@ -4,6 +4,12 @@ import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { PdfHighlight } from "../lib/highlighting";
 import type { PageTextIndex } from "../lib/search";
 import { apiAuthorization } from "../shared/api/http";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from "../shared/ui/Icons";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -13,6 +19,7 @@ interface PdfPaneProps {
   pageNumber: number;
   pageCount: number;
   highlights: PdfHighlight[];
+  badgeText?: string | null;
   onPageChange: (page: number) => void;
   onPageCountLoaded?: (count: number) => void;
   onPdfTextIndexed?: (pages: PageTextIndex[]) => void;
@@ -25,6 +32,7 @@ export function PdfPane({
   pageNumber,
   pageCount,
   highlights,
+  badgeText,
   onPageChange,
   onPageCountLoaded,
   onPdfTextIndexed,
@@ -145,34 +153,59 @@ export function PdfPane({
   const totalPages = pdfDoc?.numPages ?? pageCount;
 
   return (
-    <section className="pane pdf-pane" aria-label="PDF Viewer">
-      <div className="pane-header">
-        <span className="pane-title">Source PDF</span>
+    <section className="pane pdf-pane" aria-label="Source PDF viewer">
+      <div className="pdf-header-bar">
+        <div className="pdf-header-left">
+          <h2 className="pane-heading">Source PDF</h2>
+          {badgeText && (
+            <span className="pdf-context-pill" data-testid="pdf-context-badge">
+              {badgeText}
+            </span>
+          )}
+        </div>
         <div className="pdf-controls">
-          <button
-            type="button"
-            disabled={pageNumber <= 1}
-            onClick={() => onPageChange(Math.max(1, pageNumber - 1))}
-          >
-            Prev
-          </button>
-          <span className="page-indicator">
-            Page {pageNumber} / {Math.max(1, totalPages)}
-          </span>
-          <button
-            type="button"
-            disabled={pageNumber >= totalPages}
-            onClick={() => onPageChange(Math.min(totalPages, pageNumber + 1))}
-          >
-            Next
-          </button>
-          <button type="button" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.15).toFixed(2)))}>
-            −
-          </button>
-          <span className="zoom-indicator">{Math.round(zoom * 100)}%</span>
-          <button type="button" onClick={() => setZoom((z) => Math.min(2.5, +(z + 0.15).toFixed(2)))}>
-            +
-          </button>
+          <div className="pill-control-group">
+            <button
+              type="button"
+              className="pill-ctrl-btn"
+              aria-label="Previous page"
+              disabled={pageNumber <= 1}
+              onClick={() => onPageChange(Math.max(1, pageNumber - 1))}
+            >
+              <ChevronLeftIcon />
+            </button>
+            <span className="page-indicator">
+              Page {pageNumber} / {Math.max(1, totalPages)}
+            </span>
+            <button
+              type="button"
+              className="pill-ctrl-btn"
+              aria-label="Next page"
+              disabled={pageNumber >= totalPages}
+              onClick={() => onPageChange(Math.min(totalPages, pageNumber + 1))}
+            >
+              <ChevronRightIcon />
+            </button>
+          </div>
+          <div className="pill-control-group">
+            <button
+              type="button"
+              className="pill-ctrl-btn"
+              aria-label="Zoom out"
+              onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.15).toFixed(2)))}
+            >
+              <ZoomOutIcon />
+            </button>
+            <span className="zoom-indicator">{Math.round(zoom * 100)}%</span>
+            <button
+              type="button"
+              className="pill-ctrl-btn"
+              aria-label="Zoom in"
+              onClick={() => setZoom((z) => Math.min(2.5, +(z + 0.15).toFixed(2)))}
+            >
+              <ZoomInIcon />
+            </button>
+          </div>
         </div>
       </div>
 

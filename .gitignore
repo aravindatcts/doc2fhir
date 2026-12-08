@@ -34,3 +34,5 @@ apps/viewer/dist/
 # benchmark recordings (model output on synthetic charts) and the Kaggle upload folder
 bench/runs/
 bench/kaggle/dataset/
+docs/*
+tasks/*

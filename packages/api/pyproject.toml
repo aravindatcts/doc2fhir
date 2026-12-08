@@ -9,6 +9,7 @@ dependencies = [
     "doc2fhir-contracts",
     "doc2fhir-extract",
     "doc2fhir-fhir",
+    "doc2fhir-sofa",
     "fastapi>=0.115,<1",
     "python-multipart>=0.0.12,<1",
     "httpx>=0.28,<1",
@@ -30,3 +31,4 @@ doc2fhir = { workspace = true }
 doc2fhir-contracts = { workspace = true }
 doc2fhir-extract = { workspace = true }
 doc2fhir-fhir = { workspace = true }
+doc2fhir-sofa = { workspace = true }

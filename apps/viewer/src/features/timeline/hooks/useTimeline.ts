@@ -126,7 +126,7 @@ export function useTimeline(openRun: RunResponse | null, view: WorkspaceView, to
   const openRunId = openRun?.run_id ?? null;
   const openRunStatus = openRun?.status ?? null;
   useEffect(() => {
-    if (view !== "timeline" || !openRunId || openRunStatus !== "completed") return;
+    if ((view !== "timeline" && view !== "decision") || !openRunId || openRunStatus !== "completed") return;
     if (activeRunRef.current === openRunId) return;
     void loadTimeline(openRunId);
     void loadSummary(openRunId);

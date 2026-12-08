@@ -10,6 +10,7 @@ import type { TimelineScope } from "./components/TimelinePane";
 import type { WorkspaceView } from "./components/TopBar";
 import { useDocumentWorkspace } from "./features/document-viewer/hooks/useDocumentWorkspace";
 import { useRuns } from "./features/runs/hooks/useRuns";
+import { useSofa } from "./features/sofa/hooks/useSofa";
 import { useTimeline } from "./features/timeline/hooks/useTimeline";
 import { WorkspacePage } from "./pages/WorkspacePage";
 import type { TimelineEvent } from "./types/contracts";
@@ -46,17 +47,25 @@ function ConnectedApp({ token, onToken }: { token: string | null; onToken: (toke
   const runsState = useRuns(initialRunId, token);
   const docState = useDocumentWorkspace(runsState.openRun);
   const timelineState = useTimeline(runsState.openRun, view, token);
+  const sofaState = useSofa(
+    runsState.openRun,
+    view,
+    timelineState.scope,
+    timelineState.patientId,
+    token,
+  );
 
   const handleOpenRun = useCallback(
     async (runId: string) => {
       docState.resetForRun();
       timelineState.resetForRun();
+      sofaState.resetForRun();
       const full = await runsState.openRunById(runId);
       if (full) {
         setRunIdInUrl(runId);
       }
     },
-    [docState.resetForRun, timelineState.resetForRun, runsState.openRunById],
+    [docState.resetForRun, timelineState.resetForRun, sofaState.resetForRun, runsState.openRunById],
   );
 
   const handleBackToDashboard = useCallback(() => {
@@ -84,6 +93,11 @@ function ConnectedApp({ token, onToken }: { token: string | null; onToken: (toke
     },
     [docState.clearEventHighlights, timelineState.changeScope],
   );
+
+  const handleRefreshTimeline = useCallback(() => {
+    timelineState.refresh();
+    sofaState.refresh();
+  }, [timelineState.refresh, sofaState.refresh]);
 
   if (runsState.needsToken) return <TokenForm retry={token !== null} onToken={onToken} />;
 
@@ -131,6 +145,7 @@ function ConnectedApp({ token, onToken }: { token: string | null; onToken: (toke
       timelineScope={timelineState.scope}
       timelinePatientId={timelineState.patientId}
       summary={timelineState.summary}
+      sofa={sofaState}
       onViewChange={handleViewChange}
       onBackToDashboard={handleBackToDashboard}
       onSearchChange={docState.handleSearchChange}
@@ -143,7 +158,7 @@ function ConnectedApp({ token, onToken }: { token: string | null; onToken: (toke
       onSelectPatient={docState.selectPatient}
       onSelectEvent={handleSelectEvent}
       onSelectEventId={timelineState.setSelectedEventId}
-      onRefreshTimeline={timelineState.refresh}
+      onRefreshTimeline={handleRefreshTimeline}
       onScopeChange={handleScopeChange}
       onGenerateSummary={() => void timelineState.generateSummary()}
     />

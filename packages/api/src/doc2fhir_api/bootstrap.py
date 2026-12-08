@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from doc2fhir_api.application.ports import ExtractionPort, SummaryLlmPort
 from doc2fhir_api.application.review_service import ReviewService
 from doc2fhir_api.application.runs_service import RunsService
+from doc2fhir_api.application.sofa_service import SofaService
 from doc2fhir_api.application.summary_service import SummaryService
 from doc2fhir_api.application.timeline_service import TimelineService
 from doc2fhir_api.config import ApiConfig, load_config
@@ -32,6 +33,7 @@ from doc2fhir_api.presentation.middleware import register_middleware_and_handler
 from doc2fhir_api.presentation.routes_health import build_health_router
 from doc2fhir_api.presentation.routes_review import build_review_router
 from doc2fhir_api.presentation.routes_runs import build_runs_router
+from doc2fhir_api.presentation.routes_sofa import build_sofa_router
 from doc2fhir_api.presentation.routes_summary import build_summary_router
 from doc2fhir_api.presentation.routes_timeline import build_timeline_router
 
@@ -121,6 +123,7 @@ def create_app(
         progress_sink=stderr_progress(),
     )
     timeline_service = TimelineService(repo=repo, artifacts=artifacts, fhir_source=fhir_adapter)
+    sofa_service = SofaService(repo=repo, artifacts=artifacts, fhir_source=fhir_adapter)
     summary_service = SummaryService(
         repo=repo,
         artifacts=artifacts,
@@ -132,6 +135,7 @@ def create_app(
     app.include_router(build_runs_router(runs_service, max_upload_bytes=eff_max_upload_bytes))
     app.include_router(build_review_router(ReviewService(repo, artifacts, repo)))
     app.include_router(build_timeline_router(timeline_service))
+    app.include_router(build_sofa_router(sofa_service))
     app.include_router(build_summary_router(summary_service))
     return app
 

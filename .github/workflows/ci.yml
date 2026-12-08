@@ -19,6 +19,7 @@ jobs:
       - name: contract and OpenAPI schemas are up to date
         run: |
           uv run python -m doc2fhir_contracts.schema contracts
+          uv run python -m doc2fhir_sofa.schema contracts
           uv run python -m doc2fhir_api.openapi contracts/openapi.json
           git diff --exit-code contracts/
       - run: uv run pytest -q

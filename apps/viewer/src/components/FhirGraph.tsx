@@ -7,7 +7,7 @@ import {
   type FhirGraphNodeData,
   type GraphScope,
 } from "../lib/fhirGraph";
-import type { FhirBundle, Finding } from "../types/contracts";
+import type { FhirBundle, FhirResource, Finding } from "../types/contracts";
 
 interface FhirGraphProps {
   bundle?: FhirBundle;
@@ -16,8 +16,10 @@ interface FhirGraphProps {
   pageCount: number;
   selectedFindingIds: Set<string>;
   patientSelected: boolean;
+  scope?: GraphScope;
   onSelectFindingId: (findingId: string) => void;
   onSelectPatient: () => void;
+  onSelectResource?: (resource: FhirResource) => void;
 }
 
 function isFhirGraphNodeData(value: unknown): value is FhirGraphNodeData {
@@ -36,18 +38,20 @@ export function FhirGraph({
   pageCount,
   selectedFindingIds,
   patientSelected,
+  scope: controlledScope,
   onSelectFindingId,
   onSelectPatient,
+  onSelectResource,
 }: FhirGraphProps) {
   const recommendedScope = useMemo(
     () => defaultGraphScope(pageCount, bundle),
     [pageCount, bundle],
   );
-  const [scope, setScope] = useState<GraphScope>(recommendedScope);
+  const [internalScope, setInternalScope] = useState<GraphScope>(recommendedScope);
+  const scope = controlledScope ?? internalScope;
 
-  // Reset default scope whenever a new bundle/PDF loads (small -> full, large -> page).
   useEffect(() => {
-    setScope(recommendedScope);
+    setInternalScope(recommendedScope);
   }, [recommendedScope]);
 
   const { nodes, edges } = useMemo(
@@ -63,6 +67,7 @@ export function FhirGraph({
 
   const handleNodeClick: NodeMouseHandler = (_evt, node) => {
     if (!isFhirGraphNodeData(node.data)) return;
+    onSelectResource?.(node.data.resource);
     if (node.data.findingId) {
       onSelectFindingId(node.data.findingId);
     } else if (node.data.resourceType === "Patient") {
@@ -80,31 +85,35 @@ export function FhirGraph({
 
   return (
     <div className="fhir-graph-wrapper" data-testid="fhir-graph-view">
-      <div className="fhir-graph-toolbar">
-        <div className="graph-scope-group">
-          <button
-            type="button"
-            className={scope === "full" ? "pill is-active" : "pill"}
-            onClick={() => setScope("full")}
-          >
-            Full PDF
-          </button>
-          <button
-            type="button"
-            className={scope === "page" ? "pill is-active" : "pill"}
-            onClick={() => setScope("page")}
-          >
-            Page {activePage}
-          </button>
+      {!controlledScope && (
+        <div className="fhir-graph-toolbar">
+          <div className="graph-scope-group">
+            <button
+              type="button"
+              className={scope === "full" ? "pill is-active" : "pill"}
+              onClick={() => setInternalScope("full")}
+            >
+              Full PDF
+            </button>
+            <button
+              type="button"
+              className={scope === "page" ? "pill is-active" : "pill"}
+              onClick={() => setInternalScope("page")}
+            >
+              Page {activePage}
+            </button>
+          </div>
+
+          <span className="graph-stats">
+            {nodes.length} nodes · {edges.length} links
+          </span>
         </div>
+      )}
 
-        <span className="graph-stats">
-          {nodes.length} nodes · {edges.length} links
-        </span>
-      </div>
-
-      <div className="fhir-graph-canvas">
+      <div className="fhir-graph-canvas fhir-graph-light">
         <ReactFlow
+          key={`${scope}-${activePage}`}
+          style={{ background: "#F1F3FE" }}
           nodes={nodes}
           edges={edges}
           onNodeClick={handleNodeClick}
@@ -113,9 +122,19 @@ export function FhirGraph({
           nodesConnectable={false}
           proOptions={{ hideAttribution: true }}
         >
-          <Background gap={18} size={1} color="#e2e8f0" />
+          <Background gap={18} size={1} color="#C1C6D7" />
           <Controls showInteractive={false} />
-          <MiniMap pannable zoomable />
+          {nodes.length > 12 && (
+            <MiniMap
+              pannable
+              zoomable
+              maskColor="rgba(241, 243, 254, 0.72)"
+              nodeColor={(n) => {
+                const bg = n.style?.background;
+                return typeof bg === "string" ? bg : "#FFFFFF";
+              }}
+            />
+          )}
         </ReactFlow>
       </div>
     </div>

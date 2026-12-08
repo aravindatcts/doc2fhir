@@ -25,6 +25,8 @@ from doc2fhir_contracts import (
     ValidationMessage,
 )
 from doc2fhir_contracts.schema import render
+from doc2fhir_sofa.schema import SCHEMA_FILENAME as SOFA_SCHEMA_FILENAME
+from doc2fhir_sofa.schema import render_sofa_schema
 from pydantic import ValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +39,13 @@ def test_schema_files_are_up_to_date() -> None:
         assert path.read_text(encoding="utf-8") == text, (
             f"{name} is stale; run: uv run python -m doc2fhir_contracts.schema contracts"
         )
+    sofa_schema_path = ROOT / "contracts" / SOFA_SCHEMA_FILENAME
+    assert sofa_schema_path.exists(), (
+        f"missing {sofa_schema_path}; run: uv run python -m doc2fhir_sofa.schema contracts"
+    )
+    assert sofa_schema_path.read_text(encoding="utf-8") == render_sofa_schema(), (
+        f"{SOFA_SCHEMA_FILENAME} is stale; run: uv run python -m doc2fhir_sofa.schema contracts"
+    )
     openapi_path = ROOT / "contracts" / "openapi.json"
     assert openapi_path.exists(), (
         f"missing {openapi_path}; run: uv run python -m doc2fhir_api.openapi contracts/openapi.json"

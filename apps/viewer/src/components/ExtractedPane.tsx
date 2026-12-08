@@ -61,8 +61,10 @@ export function ExtractedPane({
           Extracted Information ({visibleFindings.length}
           {showAllPages ? " total" : ` on page ${activePage}`})
         </span>
-        <label className="toggle-label">
+        <label className="toggle-label" htmlFor="extracted-all-pages">
           <input
+            id="extracted-all-pages"
+            name="extracted-all-pages"
             type="checkbox"
             checked={showAllPages}
             onChange={(e) => setShowAllPages(e.target.checked)}

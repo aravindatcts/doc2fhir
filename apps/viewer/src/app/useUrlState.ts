@@ -17,17 +17,20 @@ export function setRunIdInUrl(runId: string | null): void {
 }
 
 export function initialViewFromUrl(): WorkspaceView {
-  return new URLSearchParams(window.location.search).get("view") === "timeline"
-    ? "timeline"
-    : "document";
+  const raw = new URLSearchParams(window.location.search).get("view");
+  if (raw === "timeline" || raw === "fhir" || raw === "decision" || raw === "extracted") {
+    return raw;
+  }
+  if (raw === "document") return "extracted";
+  return "decision";
 }
 
 export function setViewInUrl(view: WorkspaceView): void {
   const url = new URL(window.location.href);
-  if (view === "timeline") {
-    url.searchParams.set("view", "timeline");
-  } else {
+  if (view === "decision") {
     url.searchParams.delete("view");
+  } else {
+    url.searchParams.set("view", view);
   }
   window.history.replaceState({}, "", url.toString());
 }

@@ -11,6 +11,7 @@ dependencies = [
     "doc2fhir-contracts",
     "doc2fhir-extract",
     "doc2fhir-fhir",
+    "doc2fhir-sofa",
 ]
 
 [dependency-groups]
@@ -36,6 +37,7 @@ doc2fhir-bench = { workspace = true }
 doc2fhir-contracts = { workspace = true }
 doc2fhir-extract = { workspace = true }
 doc2fhir-fhir = { workspace = true }
+doc2fhir-sofa = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -62,7 +64,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "S", "ASYNC"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-mypy_path = "packages/api/src:packages/bench/src:packages/cli/src:packages/contracts/src:packages/extract/src:packages/fhir/src"
+mypy_path = "packages/api/src:packages/bench/src:packages/cli/src:packages/contracts/src:packages/extract/src:packages/fhir/src:packages/sofa/src"
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
@@ -78,6 +80,7 @@ root_packages = [
     "doc2fhir_contracts",
     "doc2fhir_extract",
     "doc2fhir_fhir",
+    "doc2fhir_sofa",
 ]
 
 [[tool.importlinter.contracts]]
@@ -92,6 +95,7 @@ source_modules = ["doc2fhir_contracts"]
 forbidden_modules = [
     "doc2fhir_extract",
     "doc2fhir_fhir",
+    "doc2fhir_sofa",
     "doc2fhir_cli",
     "doc2fhir_api",
     "doc2fhir_bench",
@@ -104,15 +108,42 @@ source_modules = [
     "doc2fhir_contracts",
     "doc2fhir_extract",
     "doc2fhir_fhir",
+    "doc2fhir_sofa",
     "doc2fhir_cli",
     "doc2fhir_api",
 ]
 forbidden_modules = ["doc2fhir_bench"]
 
 [[tool.importlinter.contracts]]
+name = "sofa is an independent component depending only on contracts and fhir"
+type = "forbidden"
+source_modules = ["doc2fhir_sofa"]
+forbidden_modules = [
+    "doc2fhir_extract",
+    "doc2fhir_cli",
+    "doc2fhir_api",
+    "doc2fhir_bench",
+    "fastapi",
+    "starlette",
+    "uvicorn",
+]
+
+[[tool.importlinter.contracts]]
+name = "sofa pure domain modules never import httpx or urllib"
+type = "forbidden"
+source_modules = ["doc2fhir_sofa.models", "doc2fhir_sofa.codes", "doc2fhir_sofa.scoring", "doc2fhir_sofa.fhir_extract", "doc2fhir_sofa.aggregator"]
+forbidden_modules = ["httpx", "urllib"]
+
+[[tool.importlinter.contracts]]
+name = "core extract and fhir packages never import sofa"
+type = "forbidden"
+source_modules = ["doc2fhir_extract", "doc2fhir_fhir"]
+forbidden_modules = ["doc2fhir_sofa"]
+
+[[tool.importlinter.contracts]]
 name = "no package imports CLI presentation modules"
 type = "forbidden"
-source_modules = ["doc2fhir_api", "doc2fhir_extract", "doc2fhir_fhir"]
+source_modules = ["doc2fhir_api", "doc2fhir_extract", "doc2fhir_fhir", "doc2fhir_sofa"]
 forbidden_modules = ["doc2fhir_cli.cli", "doc2fhir_fhir.cli", "doc2fhir_extract.cli"]
 
 [[tool.importlinter.contracts]]

@@ -259,6 +259,104 @@
         "title": "ConversionSummary",
         "type": "object"
       },
+      "DailySofa": {
+        "additionalProperties": false,
+        "description": "Computed SOFA score and 6-organ breakdown for one calendar day (YYYY-MM-DD).",
+        "properties": {
+          "date": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Date",
+            "type": "string"
+          },
+          "delta_from_baseline": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta From Baseline"
+          },
+          "max_possible_total": {
+            "maximum": 24.0,
+            "minimum": 0.0,
+            "title": "Max Possible Total",
+            "type": "integer"
+          },
+          "measured_domains": {
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Measured Domains",
+            "type": "integer"
+          },
+          "min_possible_total": {
+            "maximum": 24.0,
+            "minimum": 0.0,
+            "title": "Min Possible Total",
+            "type": "integer"
+          },
+          "missing_domains": {
+            "items": {
+              "enum": [
+                "respiration",
+                "coagulation",
+                "liver",
+                "cardiovascular",
+                "cns",
+                "renal"
+              ],
+              "type": "string"
+            },
+            "title": "Missing Domains",
+            "type": "array"
+          },
+          "organs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/OrganScore"
+            },
+            "propertyNames": {
+              "enum": [
+                "respiration",
+                "coagulation",
+                "liver",
+                "cardiovascular",
+                "cns",
+                "renal"
+              ]
+            },
+            "title": "Organs",
+            "type": "object"
+          },
+          "partial_data": {
+            "default": false,
+            "title": "Partial Data",
+            "type": "boolean"
+          },
+          "sepsis3_alert": {
+            "default": false,
+            "title": "Sepsis3 Alert",
+            "type": "boolean"
+          },
+          "total_score": {
+            "maximum": 24.0,
+            "minimum": 0.0,
+            "title": "Total Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "total_score",
+          "min_possible_total",
+          "max_possible_total",
+          "measured_domains",
+          "organs"
+        ],
+        "title": "DailySofa",
+        "type": "object"
+      },
       "ErrorResponse": {
         "properties": {
           "detail": {
@@ -347,6 +445,75 @@
           "message"
         ],
         "title": "Issue",
+        "type": "object"
+      },
+      "OrganScore": {
+        "additionalProperties": false,
+        "description": "Subscore (0-4) and provenance for one SOFA organ system on a single day.",
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SofaEvidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "organ": {
+            "enum": [
+              "respiration",
+              "coagulation",
+              "liver",
+              "cardiovascular",
+              "cns",
+              "renal"
+            ],
+            "title": "Organ",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "maximum": 4.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "enum": [
+              "measured",
+              "missing",
+              "insufficient_data"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "organ",
+          "display_name",
+          "status"
+        ],
+        "title": "OrganScore",
         "type": "object"
       },
       "ReferenceRange": {
@@ -1346,6 +1513,481 @@
         ],
         "title": "Severity",
         "type": "string"
+      },
+      "SofaCitation": {
+        "additionalProperties": false,
+        "description": "Source document citation carried over from a FHIR resource's evidence-citation extension.",
+        "properties": {
+          "bboxes": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Bboxes",
+            "type": "array"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          }
+        },
+        "title": "SofaCitation",
+        "type": "object"
+      },
+      "SofaEvidence": {
+        "additionalProperties": false,
+        "description": "Exact FHIR resource and clinical measurement driving a single organ subscore.",
+        "properties": {
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/SofaCitation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "derived": {
+            "default": false,
+            "title": "Derived",
+            "type": "boolean"
+          },
+          "finding_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding Id"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "normalized_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Unit"
+          },
+          "normalized_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Value"
+          },
+          "resource_id": {
+            "title": "Resource Id",
+            "type": "string"
+          },
+          "resource_type": {
+            "title": "Resource Type",
+            "type": "string"
+          },
+          "source": {
+            "default": "fhir_server",
+            "enum": [
+              "run",
+              "fhir_server",
+              "bundle"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "resource_id",
+          "resource_type",
+          "metric"
+        ],
+        "title": "SofaEvidence",
+        "type": "object"
+      },
+      "SofaIssue": {
+        "additionalProperties": false,
+        "description": "Clinical or data-completeness flag raised during SOFA computation (ADR 0003).",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "organ": {
+            "anyOf": [
+              {
+                "enum": [
+                  "respiration",
+                  "coagulation",
+                  "liver",
+                  "cardiovascular",
+                  "cns",
+                  "renal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organ"
+          },
+          "resource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource"
+          },
+          "severity": {
+            "default": "warning",
+            "enum": [
+              "info",
+              "warning",
+              "error"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "SofaIssue",
+        "type": "object"
+      },
+      "SofaPatient": {
+        "additionalProperties": false,
+        "description": "Patient identity associated with the SOFA report.",
+        "properties": {
+          "birth_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Date"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "mrn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mrn"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "SofaPatient",
+        "type": "object"
+      },
+      "SofaReport": {
+        "additionalProperties": false,
+        "description": "Top-level deterministic daily SOFA report.",
+        "properties": {
+          "allow_spo2_fallback": {
+            "default": false,
+            "title": "Allow Spo2 Fallback",
+            "type": "boolean"
+          },
+          "any_sepsis3_alert": {
+            "default": false,
+            "title": "Any Sepsis3 Alert",
+            "type": "boolean"
+          },
+          "assume_room_air_fio2": {
+            "default": false,
+            "title": "Assume Room Air Fio2",
+            "type": "boolean"
+          },
+          "baseline_mode": {
+            "enum": [
+              "first_day",
+              "zero"
+            ],
+            "title": "Baseline Mode",
+            "type": "string"
+          },
+          "baseline_score": {
+            "anyOf": [
+              {
+                "maximum": 24.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Score"
+          },
+          "computed_at": {
+            "title": "Computed At",
+            "type": "string"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DailySofa"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "fhir_server": {
+            "$ref": "#/components/schemas/SofaServerSource"
+          },
+          "guideline": {
+            "enum": [
+              "sofa-1996-sepsis3",
+              "sofa-2-2025"
+            ],
+            "title": "Guideline",
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/SofaIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "max_total_score": {
+            "anyOf": [
+              {
+                "maximum": 24.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Total Score"
+          },
+          "notice": {
+            "default": "Computed deterministically from coded FHIR R4 resources with zero LLM involvement. SOFA is a descriptive organ-dysfunction severity score (not an individual diagnostic or prognostic decision tool). Unmeasured organ domains contribute 0 to total_score per ESICM/SCCM convention and are always disclosed via measured_domains, missing_domains, and min/max possible totals.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "patient": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SofaPatient"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "schema_version": {
+            "default": "1.0.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "source_mode": {
+            "enum": [
+              "combined",
+              "server",
+              "bundle"
+            ],
+            "title": "Source Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "guideline",
+          "baseline_mode",
+          "source_mode",
+          "computed_at",
+          "fhir_server"
+        ],
+        "title": "SofaReport",
+        "type": "object"
+      },
+      "SofaServerSource": {
+        "additionalProperties": false,
+        "description": "Read-only FHIR server status for the SOFA report.",
+        "properties": {
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetched At"
+          },
+          "resources": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Resources",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "disabled",
+              "not_queried",
+              "patient_not_on_server",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "SofaServerSource",
+        "type": "object"
       },
       "SpanMark": {
         "properties": {
@@ -2824,6 +3466,133 @@
         ]
       }
     },
+    "/api/patients/{patient_id}/sofa": {
+      "get": {
+        "description": "Deterministic daily SOFA trajectory across all completed runs and/or FHIR server for a patient.",
+        "operationId": "get_patient_sofa_api_patients__patient_id__sofa_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Patient Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "guideline",
+            "required": false,
+            "schema": {
+              "default": "sofa-1996-sepsis3",
+              "enum": [
+                "sofa-1996-sepsis3",
+                "sofa-2-2025"
+              ],
+              "title": "Guideline",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "default": "combined",
+              "enum": [
+                "combined",
+                "server"
+              ],
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "baseline",
+            "required": false,
+            "schema": {
+              "default": "first_day",
+              "enum": [
+                "first_day",
+                "zero"
+              ],
+              "title": "Baseline",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "allow_spo2_fallback",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Allow Spo2 Fallback",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "assume_room_air_fio2",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Assume Room Air Fio2",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SofaReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Patient Sofa",
+        "tags": [
+          "sofa"
+        ]
+      }
+    },
     "/api/patients/{patient_id}/timeline": {
       "get": {
         "description": "One timeline from every completed run of this patient, combined with FHIR server resources.",
@@ -3344,6 +4113,143 @@
         "summary": "Decide",
         "tags": [
           "review"
+        ]
+      }
+    },
+    "/api/runs/{run_id}/sofa": {
+      "get": {
+        "description": "Deterministic daily SOFA trajectory for one run (combined with FHIR server or server-only).",
+        "operationId": "get_run_sofa_api_runs__run_id__sofa_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "guideline",
+            "required": false,
+            "schema": {
+              "default": "sofa-1996-sepsis3",
+              "enum": [
+                "sofa-1996-sepsis3",
+                "sofa-2-2025"
+              ],
+              "title": "Guideline",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "default": "combined",
+              "enum": [
+                "combined",
+                "server"
+              ],
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "baseline",
+            "required": false,
+            "schema": {
+              "default": "first_day",
+              "enum": [
+                "first_day",
+                "zero"
+              ],
+              "title": "Baseline",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "allow_spo2_fallback",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Allow Spo2 Fallback",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "assume_room_air_fio2",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Assume Room Air Fio2",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SofaReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Run Sofa",
+        "tags": [
+          "sofa"
         ]
       }
     },

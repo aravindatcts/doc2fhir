@@ -2,6 +2,10 @@ import type {
   ClinicalSummary,
   RunResponse,
   RunStatus,
+  SofaBaselineMode,
+  SofaDataSource,
+  SofaGuideline,
+  SofaReport,
   SummaryStatus,
   TimelineResponse,
 } from "../../types/contracts";
@@ -24,6 +28,15 @@ const SUMMARY_STATUSES: ReadonlySet<string> = new Set<SummaryStatus>([
   "model_output_not_parsed",
   "no_events",
 ]);
+
+const SOFA_GUIDELINES: ReadonlySet<string> = new Set<SofaGuideline>([
+  "sofa-1996-sepsis3",
+  "sofa-2-2025",
+]);
+
+const SOFA_BASELINES: ReadonlySet<string> = new Set<SofaBaselineMode>(["first_day", "zero"]);
+
+const SOFA_SOURCES: ReadonlySet<string> = new Set<SofaDataSource>(["combined", "server", "bundle"]);
 
 export function parseRunResponse(value: unknown): RunResponse {
   if (!isRecord(value)) {
@@ -79,4 +92,24 @@ export function parseClinicalSummary(value: unknown): ClinicalSummary {
     throw new Error("Invalid clinical summary payload from server.");
   }
   return value as unknown as ClinicalSummary;
+}
+
+export function parseSofaReport(value: unknown): SofaReport {
+  if (
+    !isRecord(value) ||
+    typeof value.schema_version !== "string" ||
+    typeof value.guideline !== "string" ||
+    !SOFA_GUIDELINES.has(value.guideline) ||
+    typeof value.baseline_mode !== "string" ||
+    !SOFA_BASELINES.has(value.baseline_mode) ||
+    typeof value.source_mode !== "string" ||
+    !SOFA_SOURCES.has(value.source_mode) ||
+    typeof value.computed_at !== "string" ||
+    !isRecord(value.fhir_server) ||
+    !Array.isArray(value.days) ||
+    !Array.isArray(value.issues)
+  ) {
+    throw new Error("Invalid SOFA report payload from server.");
+  }
+  return value as unknown as SofaReport;
 }

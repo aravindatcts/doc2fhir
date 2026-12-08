@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { SofaChartPanel } from "../features/sofa/components/SofaChartPanel";
+import type { SofaState } from "../features/sofa/hooks/useSofa";
 import { DayEvents, SetAside } from "../features/timeline/components/TimelineEventRow";
 import { reasonText, SERVER_STATUS_TEXT } from "../features/timeline/model/reasonLabels";
 import {
@@ -46,6 +48,7 @@ interface TimelinePaneProps {
   onScopeChange?: (scope: TimelineScope) => void;
   summary?: SummaryState;
   onGenerateSummary?: () => void;
+  sofa?: SofaState;
 }
 
 export type TimelineScope = "run" | "patient";
@@ -70,10 +73,12 @@ export function TimelinePane({
   onScopeChange,
   summary,
   onGenerateSummary,
+  sofa,
 }: TimelinePaneProps) {
   const [categories, setCategories] = useState<Set<TimelineCategory>>(() => new Set(CATEGORY_ORDER));
   const [query, setQuery] = useState("");
   const [source, setSource] = useState<SourceFilter>("all");
+  const [showSofa, setShowSofa] = useState(false);
   const [showTrends, setShowTrends] = useState(true);
   const [allTrends, setAllTrends] = useState(false);
   const [showLanes, setShowLanes] = useState(true);
@@ -168,6 +173,40 @@ export function TimelinePane({
         {timeline && (
           <>
             <TimelineHeader timeline={timeline} scope={scope} />
+
+            {sofa && (
+              <div className="timeline-section" data-testid="sofa-section">
+                <button
+                  type="button"
+                  className="section-toggle"
+                  aria-expanded={showSofa}
+                  onClick={() => setShowSofa((s) => !s)}
+                >
+                  {showSofa ? "▾" : "▸"} Daily SOFA Score
+                  {sofa.report && sofa.report.max_total_score !== null && (
+                    <span className="sofa-toggle-badge">
+                      Peak {sofa.report.max_total_score}/24
+                    </span>
+                  )}
+                  {sofa.report?.any_sepsis3_alert && (
+                    <span className="sofa-toggle-badge is-alert">Sepsis-3 Δ ≥ 2</span>
+                  )}
+                </button>
+                {showSofa && (
+                  <SofaChartPanel
+                    sofa={sofa}
+                    selectedEventId={selectedEventId}
+                    onSelectResourceId={selectById}
+                    onSelectDay={(date) => {
+                      const el = document.querySelector(`[data-testid="timeline-day-${date}"]`);
+                      if (el && typeof el.scrollIntoView === "function") {
+                        el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                      }
+                    }}
+                  />
+                )}
+              </div>
+            )}
 
             {summary && onGenerateSummary && (
               <div className="timeline-section">
@@ -267,6 +306,8 @@ export function TimelinePane({
               </div>
               <div className="filter-row">
                 <input
+                  id="timeline-event-filter"
+                  name="timeline-event-filter"
                   type="search"
                   aria-label="Filter timeline events"
                   placeholder="Filter events…"
@@ -274,6 +315,8 @@ export function TimelinePane({
                   onChange={(e) => setQuery(e.target.value)}
                 />
                 <select
+                  id="timeline-source-filter"
+                  name="timeline-source-filter"
                   aria-label="Filter by source"
                   value={source}
                   onChange={(e) => setSource(parseSourceFilter(e.target.value))}

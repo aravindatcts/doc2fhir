@@ -2,8 +2,33 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { POLL_INTERVAL_MS } from "../api/client";
-import type { RunResponse } from "../types/contracts";
+import type { RunResponse, SofaReport } from "../types/contracts";
 import { STALE_SPO2, TIMELINE } from "./timelineFixture";
+
+const MOCK_SOFA_REPORT: SofaReport = {
+  schema_version: "1.0.0",
+  guideline: "sofa-1996-sepsis3",
+  baseline_mode: "first_day",
+  baseline_score: 2,
+  source_mode: "combined",
+  allow_spo2_fallback: false,
+  assume_room_air_fio2: false,
+  computed_at: "2026-12-07T00:00:00Z",
+  patient: { id: "d2f-pat-1", mrn: "SYN-000456", name: "Testpatient, Charlie", birth_date: null },
+  fhir_server: {
+    status: "ok",
+    base_url: "http://localhost:8080/fhir",
+    resources: 3,
+    truncated: false,
+    error: null,
+    fetched_at: "2026-12-07T00:00:00Z",
+  },
+  days: [],
+  max_total_score: null,
+  any_sepsis3_alert: false,
+  issues: [],
+  notice: "Computed deterministically from coded FHIR R4 resources.",
+};
 
 vi.mock("@xyflow/react", () => ({
   MarkerType: { ArrowClosed: "arrowclosed" },
@@ -190,6 +215,15 @@ describe("Dashboard -> Upload -> Start Extraction -> 5s Poll -> Open 3-pane view
       if (url === "/api/runs/run-123") {
         return { ok: true, json: async () => COMPLETED_FULL };
       }
+      if (url.startsWith("/api/runs/run-123/timeline")) {
+        return { ok: true, json: async () => TIMELINE };
+      }
+      if (url.startsWith("/api/runs/run-123/sofa")) {
+        return { ok: true, json: async () => MOCK_SOFA_REPORT };
+      }
+      if (url === "/api/runs/run-123/summary") {
+        return { ok: false, status: 404, json: async () => ({}) };
+      }
       throw new Error(`Unexpected fetch: ${url}`);
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -227,16 +261,24 @@ describe("Dashboard -> Upload -> Start Extraction -> 5s Poll -> Open 3-pane view
     const openBtn = screen.getByTestId("open-btn-run-123");
     expect(openBtn).toHaveTextContent("Open");
 
-    // 4. Click Open -> launches 3-pane viewer with Patient card, PDF highlight, Search, and Graph
+    // 4. Click Open -> launches workspace; switch to Extracted tab for Patient card + findings
     await act(async () => {
       fireEvent.click(openBtn);
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("tab", { name: /^Extracted/ }));
     });
     expect(screen.getByTestId("patient-info-card")).toHaveTextContent("Testpatient, Charlie");
     fireEvent.click(screen.getByTestId("finding-card-f1"));
     expect(screen.getAllByTestId("pdf-highlight-selected").length).toBe(1);
+
+    // Switch to dedicated FHIR R4 Data tab -> inspect summary + lazy Graph
+    await act(async () => {
+      fireEvent.click(screen.getByRole("tab", { name: /FHIR R4 Data/ }));
+    });
     expect(screen.getByTestId("fhir-summary")).toHaveTextContent("Observation/d2f-f1");
 
-    const graphTab = screen.getByRole("tab", { name: "Graph" });
+    const graphTab = screen.getByRole("tab", { name: /Graph/ });
     await act(async () => {
       fireEvent.click(graphTab);
       await vi.dynamicImportSettled();
@@ -244,9 +286,9 @@ describe("Dashboard -> Upload -> Start Extraction -> 5s Poll -> Open 3-pane view
     expect(graphTab).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("mock-react-flow")).toHaveTextContent("nodes:2");
 
-    // 5. Click ← Dashboard -> returns to dashboard
+    // 5. Click Dashboard -> returns to dashboard
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "← Dashboard" }));
+      fireEvent.click(screen.getByRole("button", { name: /Dashboard/ }));
     });
     expect(screen.getByTestId("dashboard-view")).toBeInTheDocument();
   });
@@ -264,6 +306,7 @@ describe("Timeline view", () => {
       if (url === "/api/runs") return { ok: true, json: async () => ({ runs: [COMPLETED_SUMMARY] }) };
       if (url === "/api/runs/run-123") return { ok: true, json: async () => COMPLETED_FULL };
       if (url === "/api/runs/run-123/timeline") return { ok: true, json: async () => TIMELINE };
+      if (url.startsWith("/api/runs/run-123/sofa")) return { ok: true, json: async () => MOCK_SOFA_REPORT };
       if (url === "/api/runs/run-123/summary") return { ok: false, status: 404, json: async () => ({}) };
       throw new Error(`Unexpected fetch: ${url}`);
     });
@@ -272,12 +315,11 @@ describe("Timeline view", () => {
     render(<App />);
     await screen.findByTestId("timeline-pane");
     await screen.findByTestId("timeline-day-2026-11-09");
-    expect(screen.getByRole("button", { name: "Timeline" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("tab", { name: "Trends & Timeline" })).toHaveAttribute("aria-selected", "true");
 
-    // an event from this run selects its finding: PDF highlight + FHIR resource
+    // an event from this run selects its finding: PDF highlight + timeline detail
     fireEvent.click(within(screen.getByTestId("timeline-event-Observation/d2f-f1")).getByRole("button"));
     expect(screen.getAllByTestId("pdf-highlight-selected").length).toBe(1);
-    expect(screen.getByTestId("fhir-summary")).toHaveTextContent("Observation/d2f-f1");
     expect(screen.getByTestId("timeline-event-detail")).toHaveTextContent("“Lactate 4.2 mmol/L”");
 
     // a superseded server resource has no finding in this run; its cited boxes are still shown
@@ -287,10 +329,10 @@ describe("Timeline view", () => {
     expect(screen.getAllByTestId("pdf-highlight-selected").length).toBe(1);
 
     // back to the extracted pane; returning to the timeline does not fetch it again
-    fireEvent.click(screen.getByRole("button", { name: "Extracted" }));
+    fireEvent.click(screen.getByRole("tab", { name: /^Extracted/ }));
     expect(screen.queryByTestId("timeline-pane")).toBeNull();
-    expect(window.location.search).not.toContain("view=timeline");
-    fireEvent.click(screen.getByRole("button", { name: "Timeline" }));
+    expect(window.location.search).toContain("view=extracted");
+    fireEvent.click(screen.getByRole("tab", { name: "Trends & Timeline" }));
     expect(screen.getByTestId("timeline-pane")).toBeInTheDocument();
     expect(fetchMock.mock.calls.filter(([u]) => u === "/api/runs/run-123/timeline").length).toBe(1);
   });
@@ -318,6 +360,8 @@ describe("Timeline view", () => {
       if (url.startsWith("/api/runs/run-123/timeline")) return { ok: true, json: async () => TIMELINE };
       if (url.startsWith("/api/patients/d2f-pat-1/timeline"))
         return { ok: true, json: async () => patientTimeline };
+      if (url.startsWith("/api/runs/run-123/sofa") || url.startsWith("/api/patients/d2f-pat-1/sofa"))
+        return { ok: true, json: async () => MOCK_SOFA_REPORT };
       if (url === "/api/runs/run-123/summary" && init?.method === "POST")
         return { ok: true, json: async () => written };
       if (url === "/api/runs/run-123/summary") return { ok: false, status: 404, json: async () => ({}) };
@@ -335,7 +379,7 @@ describe("Timeline view", () => {
     const sentences = await screen.findByTestId("clinical-course-sentences");
     expect(sentences).toHaveTextContent("Lactate was 4.2 mmol/L.");
     fireEvent.click(within(sentences).getByRole("button", { name: "Lactate 4.2 mmol/L" }));
-    expect(screen.getByTestId("fhir-summary")).toHaveTextContent("Observation/d2f-f1");
+    expect(screen.getAllByTestId("pdf-highlight-selected").length).toBe(1);
 
     // Refresh re-reads the FHIR server
     await act(async () => {

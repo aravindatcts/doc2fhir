@@ -324,3 +324,117 @@ export interface ClinicalSummary {
   error: string | null;
   notice: string;
 }
+
+// --- deterministic daily SOFA scoring (GET /api/runs/{run_id}/sofa, /api/patients/{patient_id}/sofa) ---
+
+export type SofaGuideline = "sofa-1996-sepsis3" | "sofa-2-2025";
+export type SofaBaselineMode = "first_day" | "zero";
+export type SofaDataSource = "combined" | "server" | "bundle";
+export type SofaApiSource = "combined" | "server";
+export type SofaOrganSystem =
+  | "respiration"
+  | "coagulation"
+  | "liver"
+  | "cardiovascular"
+  | "cns"
+  | "renal";
+export type SofaOrganStatus = "measured" | "missing" | "insufficient_data";
+export type SofaIssueSeverity = "info" | "warning" | "error";
+export type SofaEvidenceSource = "run" | "fhir_server" | "bundle";
+
+export const SOFA_ORGAN_ORDER: readonly SofaOrganSystem[] = [
+  "respiration",
+  "coagulation",
+  "liver",
+  "cardiovascular",
+  "cns",
+  "renal",
+] as const;
+
+export interface SofaCitation {
+  document_id: string | null;
+  page: number | null;
+  quote: string | null;
+  bboxes: number[][];
+}
+
+export interface SofaEvidence {
+  resource_id: string;
+  resource_type: string;
+  metric: string;
+  value: number | string | null;
+  unit: string | null;
+  normalized_value: number | null;
+  normalized_unit: string | null;
+  timestamp: string | null;
+  source: SofaEvidenceSource;
+  finding_id: string | null;
+  derived: boolean;
+  citations: SofaCitation[];
+}
+
+export interface SofaIssue {
+  severity: SofaIssueSeverity;
+  code: string;
+  message: string;
+  date: string | null;
+  organ: SofaOrganSystem | null;
+  resource: string | null;
+}
+
+export interface OrganScore {
+  organ: SofaOrganSystem;
+  display_name: string;
+  score: number | null;
+  status: SofaOrganStatus;
+  capped_no_resp_support: boolean;
+  note: string | null;
+  evidence: SofaEvidence[];
+}
+
+export interface DailySofa {
+  date: string;
+  total_score: number;
+  min_possible_total: number;
+  max_possible_total: number;
+  measured_domains: number;
+  missing_domains: SofaOrganSystem[];
+  delta_from_baseline: number | null;
+  sepsis3_alert: boolean;
+  partial_data: boolean;
+  organs: Record<SofaOrganSystem, OrganScore>;
+}
+
+export interface SofaPatient {
+  id: string;
+  mrn: string | null;
+  name: string | null;
+  birth_date: string | null;
+}
+
+export interface SofaServerSource {
+  status: FhirServerStatus;
+  base_url: string | null;
+  resources: number;
+  truncated: boolean;
+  error: string | null;
+  fetched_at: string | null;
+}
+
+export interface SofaReport {
+  schema_version: string;
+  guideline: SofaGuideline;
+  baseline_mode: SofaBaselineMode;
+  baseline_score: number | null;
+  source_mode: SofaDataSource;
+  allow_spo2_fallback: boolean;
+  assume_room_air_fio2: boolean;
+  computed_at: string;
+  patient: SofaPatient | null;
+  fhir_server: SofaServerSource;
+  days: DailySofa[];
+  max_total_score: number | null;
+  any_sepsis3_alert: boolean;
+  issues: SofaIssue[];
+  notice: string;
+}

@@ -27,6 +27,7 @@ members = [
     "doc2fhir-contracts",
     "doc2fhir-extract",
     "doc2fhir-fhir",
+    "doc2fhir-sofa",
     "doc2fhir-workspace",
 ]
 
@@ -713,6 +714,7 @@ dependencies = [
     { name = "doc2fhir-contracts" },
     { name = "doc2fhir-extract" },
     { name = "doc2fhir-fhir" },
+    { name = "doc2fhir-sofa" },
     { name = "fastapi" },
     { name = "httpx" },
     { name = "python-multipart" },
@@ -725,6 +727,7 @@ requires-dist = [
     { name = "doc2fhir-contracts", editable = "packages/contracts" },
     { name = "doc2fhir-extract", editable = "packages/extract" },
     { name = "doc2fhir-fhir", editable = "packages/fhir" },
+    { name = "doc2fhir-sofa", editable = "packages/sofa" },
     { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "python-multipart", specifier = ">=0.0.12,<1" },
@@ -803,6 +806,25 @@ requires-dist = [
 ]
 
 [[package]]
+name = "doc2fhir-sofa"
+version = "0.1.0"
+source = { editable = "packages/sofa" }
+dependencies = [
+    { name = "doc2fhir-contracts" },
+    { name = "doc2fhir-fhir" },
+    { name = "httpx" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "doc2fhir-contracts", editable = "packages/contracts" },
+    { name = "doc2fhir-fhir", editable = "packages/fhir" },
+    { name = "httpx", specifier = ">=0.28,<1" },
+    { name = "pydantic", specifier = ">=2.10,<3" },
+]
+
+[[package]]
 name = "doc2fhir-workspace"
 version = "0.1.0"
 source = { virtual = "." }
@@ -813,6 +835,7 @@ dependencies = [
     { name = "doc2fhir-contracts" },
     { name = "doc2fhir-extract" },
     { name = "doc2fhir-fhir" },
+    { name = "doc2fhir-sofa" },
 ]
 
 [package.dev-dependencies]
@@ -833,6 +856,7 @@ requires-dist = [
     { name = "doc2fhir-contracts", editable = "packages/contracts" },
     { name = "doc2fhir-extract", editable = "packages/extract" },
     { name = "doc2fhir-fhir", editable = "packages/fhir" },
+    { name = "doc2fhir-sofa", editable = "packages/sofa" },
 ]
 
 [package.metadata.requires-dev]

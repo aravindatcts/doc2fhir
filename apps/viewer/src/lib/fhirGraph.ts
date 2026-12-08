@@ -148,10 +148,13 @@ function inwardHandlePosition(angleRad: number): Position {
 }
 
 const TYPE_COLORS: Record<string, { bg: string; border: string; text: string }> = {
-  Patient: { bg: "#ecfdf5", border: "#10b981", text: "#065f46" },
-  DocumentReference: { bg: "#eff6ff", border: "#3b82f6", text: "#1e40af" },
-  Observation: { bg: "#fefce8", border: "#eab308", text: "#854d0e" },
-  Condition: { bg: "#fff1f2", border: "#f43f5e", text: "#9f1239" },
+  Patient: { bg: "#E6F4EA", border: "#1B873F", text: "#0D5325" },
+  DocumentReference: { bg: "#0058BC", border: "#0058BC", text: "#FFFFFF" },
+  Observation: { bg: "#FFFFFF", border: "#C1C6D7", text: "#181C23" },
+  Condition: { bg: "#FEF3C7", border: "#B45309", text: "#78350F" },
+  MedicationAdministration: { bg: "#F1F3FE", border: "#405E96", text: "#2D4C83" },
+  MedicationRequest: { bg: "#F1F3FE", border: "#405E96", text: "#2D4C83" },
+  Procedure: { bg: "#ECEDF9", border: "#717786", text: "#181C23" },
 };
 
 export function buildFhirGraph(
@@ -252,7 +255,10 @@ export function buildFhirGraph(
     const isSelected =
       (isPatient && options.patientSelected) ||
       Boolean(meta?.findingId && options.selectedFindingIds.has(meta.findingId));
-    const palette = TYPE_COLORS[r.resourceType] ?? { bg: "#f8fafc", border: "#64748b", text: "#0f172a" };
+    const palette = TYPE_COLORS[r.resourceType] ?? { bg: "#FFFFFF", border: "#C1C6D7", text: "#181C23" };
+    const isDocRef = r.resourceType === "DocumentReference";
+    const nodeBg = isSelected && !isDocRef ? "#F1F3FE" : palette.bg;
+    const nodeText = isSelected && !isDocRef ? "#0058BC" : palette.text;
 
     return {
       id: ref,
@@ -271,20 +277,18 @@ export function buildFhirGraph(
         label: `${title} (${subtitle})`,
       },
       style: {
-        background: palette.bg,
-        color: palette.text,
-        border: isSelected ? "2.5px solid #2563eb" : `${isPatient ? 2.5 : 1.5}px solid ${palette.border}`,
-        borderRadius: isPatient ? 999 : 8,
-        padding: isPatient ? "10px 18px" : "6px 10px",
+        background: nodeBg,
+        color: nodeText,
+        border: isSelected ? "2px solid #0058BC" : `1.5px solid ${palette.border}`,
+        borderRadius: 12,
+        padding: isPatient ? "10px 16px" : "8px 12px",
         fontSize: isPatient ? 13 : 12,
-        fontWeight: isPatient || isSelected ? 700 : 500,
-        width: isPatient ? 220 : 205,
+        fontWeight: isPatient || isSelected || isDocRef ? 600 : 500,
+        width: isPatient ? 230 : 210,
         textAlign: "center",
         boxShadow: isSelected
-          ? "0 0 0 3px rgba(37,99,235,0.22)"
-          : isPatient
-            ? "0 4px 12px rgba(16,185,129,0.22)"
-            : "0 1px 3px rgba(15,23,42,0.08)",
+          ? "0 0 0 3px rgba(0, 88, 188, 0.16)"
+          : "0 1px 2px rgba(24, 28, 35, 0.06)",
       },
     };
   });
@@ -309,9 +313,9 @@ export function buildFhirGraph(
         animated: isHighlighted,
         markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14 },
         style: e.secondary
-          ? { stroke: "#cbd5e1", strokeWidth: 1, strokeDasharray: "4 3" }
-          : { stroke: isHighlighted ? "#2563eb" : "#64748b", strokeWidth: isHighlighted ? 2.2 : 1.5 },
-        labelStyle: { fontSize: 10, fill: e.secondary ? "#94a3b8" : "#334155" },
+          ? { stroke: "#C1C6D7", strokeWidth: 1.25, strokeDasharray: "4 3" }
+          : { stroke: isHighlighted ? "#0058BC" : "#9AA2B8", strokeWidth: isHighlighted ? 2.2 : 1.5 },
+        labelStyle: { fontSize: 10, fill: isHighlighted ? "#0058BC" : "#414755", fontWeight: isHighlighted ? 600 : 400 },
       };
     });
 
