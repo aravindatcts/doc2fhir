@@ -1,0 +1,49 @@
+{
+  "hash": "77c04104",
+  "configHash": "17694144",
+  "lockfileHash": "93fc3997",
+  "browserHash": "fdcb9f35",
+  "optimized": {
+    "react/jsx-dev-runtime": {
+      "src": "../../node_modules/react/jsx-dev-runtime.js",
+      "file": "react_jsx-dev-runtime.js",
+      "fileHash": "466dcdf0",
+      "needsInterop": true
+    },
+    "react": {
+      "src": "../../node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "0203a285",
+      "needsInterop": true
+    },
+    "react-dom/client": {
+      "src": "../../node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "5819bc52",
+      "needsInterop": true
+    },
+    "pdfjs-dist": {
+      "src": "../../node_modules/pdfjs-dist/build/pdf.mjs",
+      "file": "pdfjs-dist.js",
+      "fileHash": "d2446361",
+      "needsInterop": false
+    },
+    "@xyflow/react": {
+      "src": "../../node_modules/@xyflow/react/dist/index.js",
+      "file": "@xyflow_react.js",
+      "fileHash": "b35666c2",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "chunk-J7S7HJEV": {
+      "file": "chunk-J7S7HJEV.js"
+    },
+    "chunk-DEENRBXS": {
+      "file": "chunk-DEENRBXS.js"
+    },
+    "chunk-QWN5BXRD": {
+      "file": "chunk-QWN5BXRD.js"
+    }
+  }
+}
